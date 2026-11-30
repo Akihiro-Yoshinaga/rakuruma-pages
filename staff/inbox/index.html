@@ -27,6 +27,7 @@
   .tabs { display:flex; border-bottom:1px solid var(--line); background:#fff; position:sticky; top:52px; z-index:4; }
   .tabs div { flex:1; text-align:center; padding:12px 0; font-size:15px; font-weight:600; color:#8A94A6; cursor:pointer; }
   .tabs .on { color:var(--navy); border-bottom:3px solid var(--navy); }
+  @media (max-width:480px) { .tabs div { flex:1 1 auto; font-size:13px; white-space:nowrap; } }
   .teiki { display:inline-block; background:var(--navy); color:#fff; font-size:11px; font-weight:800; line-height:18px; width:18px; height:18px; border-radius:4px; text-align:center; margin-right:5px; vertical-align:2px; }
   .hdr .teiki { background:#fff; color:var(--navy); }
   .tabbadge { display:inline-block; min-width:18px; height:18px; line-height:18px; padding:0 5px; margin-left:4px; border-radius:9px; background:#E53E3E; color:#fff; font-size:11px; font-weight:700; text-align:center; vertical-align:1px; }
@@ -271,7 +272,7 @@
 <div id="list">
   <div class="top"><a class="back" href="/staff/" style="color:#fff;text-decoration:none">‹</a><div class="ttl">受信箱</div><div class="cnt" id="cnt"></div><a class="lnk" id="reload" href="#">更新</a></div>
   <div class="tabs">
-    <div class="on" data-tab="all">お客様</div><div data-tab="biz">工場・取引先</div><div data-tab="curama" id="tabCurama" style="display:none">くらマ</div><div data-tab="mitsumoa" id="tabMitsumoa" style="display:none">ミツモア</div>
+    <div class="on" data-tab="all">お客様</div><div data-tab="biz">工場・取引先</div><div data-tab="curama" id="tabCurama" style="display:none">くらマ</div><div data-tab="dead" id="tabDead">デッドニング東京</div>
   </div>
   <div class="ownbar" id="ownbar"><span data-f="me" class="on">自分の番</span><span data-f="all">全部</span><span class="own-cnt" id="ownCnt"></span></div>
   <div class="srch"><input id="search" type="search" placeholder="お客様を検索（名前・車種・本文）" autocomplete="off"><span id="searchClear" style="display:none">×</span></div>
@@ -489,11 +490,11 @@ function loadMe() {
     if (r && !r.ok && /不明/.test(String(r.error || ''))) { if (ME_RETRY++ < 4) setTimeout(loadMe, 5000); return; } // 中継がまだtokenを確認していない
     if (!r || !r.ok) return;
     ME = r.me || ''; try { localStorage.setItem('rakuruma_inbox_me', ME); } catch (e) {}
-    ownbarUpdate(); if (TAB === 'biz' || TAB === 'curama' || TAB === 'mitsumoa') renderList();
+    ownbarUpdate(); if (TAB === 'biz' || TAB === 'dead' || TAB === 'curama') renderList();
   }).catch(function() {});
 }
 function ownOther() { return ME === '吉永' ? '平川' : ME === '平川' ? '吉永' : ''; }
-function ownFilterOn() { return !!ME && OWN_FILTER === 'me' && (TAB === 'biz' || TAB === 'curama' || TAB === 'mitsumoa'); }
+function ownFilterOn() { return !!ME && OWN_FILTER === 'me' && (TAB === 'biz' || TAB === 'dead' || TAB === 'curama'); }
 // 対応中の印（2026-11-05）：Claudeのチャットが下書き中の件。中継が it.working = {by, at} を付ける。30分で消える（2026-11-25 3時間→30分）
 function workWho_(it) { var by = String(it.working.by || 'Claude'); var ai = /^(Claude|返信確認)/.test(by); return ai ? '吉永さんがClaudeで' : by.replace(/\s*\d{1,2}:\d{2}$/, '') + 'さんが'; } // Claudeのチャットを使うのは吉永さんだけ（2026-11-25 MTGで平川さんに「印＝吉永さんがClaudeで対応中」と伝えた）
 function workHm_(it) { var d = new Date(Number(it.working.at || 0)); return d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
@@ -504,10 +505,10 @@ function ownerTag(it) { return workTag(it) + ownerTag0(it); }
 function ownerTag0(it) { if (it && !it.owner && it.repliedBy) return '<span class="tag t-own-done">✅ ' + esc(it.repliedBy) + 'さん返信済み</span>'; if (!it || !it.owner) return ''; return '<span class="tag ' + (it.owner === '吉永' ? 't-own-y' : 't-own-h') + '">' + (it.ownerInstr ? '📝 ' : it.ownerBy ? '↩ ' : '') + esc(it.owner) + 'さんの番</span>'; }
 function ownbarUpdate() {
   var bar = document.getElementById('ownbar'); if (!bar) return;
-  var show = !!ME && (TAB === 'biz' || TAB === 'curama' || TAB === 'mitsumoa') && !normQ(document.getElementById('search').value);
+  var show = !!ME && (TAB === 'biz' || TAB === 'dead' || TAB === 'curama') && !normQ(document.getElementById('search').value);
   bar.style.display = show ? 'flex' : 'none'; if (!show) return;
   Array.prototype.forEach.call(bar.querySelectorAll('span[data-f]'), function(el) { el.classList.toggle('on', el.getAttribute('data-f') === OWN_FILTER); });
-  var src = TAB === 'biz' ? (BIZ || []) : TAB === 'mitsumoa' ? (MITEMS || []) : (CITEMS || []);
+  var src = TAB === 'biz' ? bizOnly() : TAB === 'dead' ? deadOnly() : (CITEMS || []);
   var mine = src.filter(function(x) { return x.owner === ME && !x.hidden; }).length, theirs = src.filter(function(x) { return x.owner && x.owner !== ME && !x.hidden; }).length;
   document.getElementById('ownCnt').textContent = '自分 ' + mine + '件・' + (ownOther() || '相手') + 'さん ' + theirs + '件';
 }
@@ -752,7 +753,7 @@ function loadBiz(silent, force) {
   // 前回の一覧を先に出す（読み込みに数秒かかるため）。失敗しても「読み込み中…」のままにしない（2026-09-15 吉永さん指摘）
   if (BIZ === null) { try { var cb = JSON.parse(localStorage.getItem('rakuruma_inbox_biz') || 'null'); if (cb && cb.items) { BIZ = cb.items; renderList(); silent = true; } } catch(e) {} }
   if (!silent) document.getElementById('rows').innerHTML = '<div class="empty">読み込み中…</div>';
-  function fail(msg) { if (TAB === 'biz' && !BIZ) document.getElementById('rows').innerHTML = '<div class="empty">読み込めませんでした（' + esc(msg || '') + '）。右上の「更新」を押してください</div>'; listDone_('工場・取引先を更新できませんでした：' + (msg || ''), force); }
+  function fail(msg) { if ((TAB === 'biz' || TAB === 'dead') && !BIZ) document.getElementById('rows').innerHTML = '<div class="empty">読み込めませんでした（' + esc(msg || '') + '）。右上の「更新」を押してください</div>'; listDone_('工場・取引先を更新できませんでした：' + (msg || ''), force); }
   var qb = { op:'listBiz' }; if (force) qb.nocache = 1;
   api(qb).then(function(r) {
     if (!r.ok || !Array.isArray(r.items)) { fail(r.error || '応答が不正'); return; }
@@ -975,13 +976,16 @@ function vehicleTags(c) {
   }
   return t;
 }
+// デッドニング東京のタブ（2026-11-30 吉永さん：ミツモアのタブをやめて置き換え）。中身は取引先の一覧のうち、取引先名が「デッドニング東京」の人
+function isDead(it) { return !!it && it.partner === 'デッドニング東京'; }
+function deadOnly() { return (BIZ || []).filter(isDead); }
+function bizOnly() { return (BIZ || []).filter(function(it) { return !isDead(it); }); }
 function renderList() {
   var ae = document.activeElement; if (ae && ae.getAttribute && ae.getAttribute('data-evetext') !== null) return; // 前日連絡の文面を直している間は描き直さない（入力が途切れるため）
   var q = normQ(document.getElementById('search').value);
   if (TAB === 'curama' && !q) { document.getElementById('searchClear').style.display = 'none'; renderCurama(); return; }
-  if (TAB === 'mitsumoa' && !q) { document.getElementById('searchClear').style.display = 'none'; renderMitsumoa(); return; }
   document.getElementById('searchClear').style.display = q ? 'inline' : 'none';
-  var source = q ? ITEMS.concat(BIZ || []).concat(OTHERS) : ((TAB === 'biz') ? (BIZ || []) : ITEMS);
+  var source = q ? ITEMS.concat(BIZ || []).concat(OTHERS) : (TAB === 'biz' ? bizOnly() : TAB === 'dead' ? deadOnly() : ITEMS);
   var items = source.filter(function(it) {
     if (q) return itemMatches(it, q);
     if (it.hidden) return false; // 非表示（検索では出す）
@@ -991,15 +995,16 @@ function renderList() {
   });
   ownbarUpdate();
   var need = ITEMS.filter(function(it){ return it.needsReply; }).length + (BIZ || []).filter(function(it){ return it.needsReply; }).length;
-  if (!q && TAB === 'biz' && BIZ === null) { document.getElementById('rows').innerHTML = '<div class="empty">読み込み中…</div>'; return; }
+  if (!q && (TAB === 'biz' || TAB === 'dead') && BIZ === null) { document.getElementById('rows').innerHTML = '<div class="empty">読み込み中…</div>'; return; }
   document.getElementById('cnt').textContent = '未対応 ' + need + '件';
-  var needCust = ITEMS.filter(function(it){ return it.needsReply; }).length, needBiz = (BIZ || []).filter(function(it){ return it.needsReply; }).length;
+  var needCust = ITEMS.filter(function(it){ return it.needsReply; }).length, needBiz = bizOnly().filter(function(it){ return it.needsReply; }).length, needDead = deadOnly().filter(function(it){ return it.needsReply; }).length;
   var tabAll = document.querySelector('.tabs [data-tab="all"]'), tabBiz = document.querySelector('.tabs [data-tab="biz"]');
   if (tabAll) tabAll.innerHTML = 'お客様' + (needCust ? '<span class="tabbadge">' + needCust + '</span>' : '');
   if (tabBiz) tabBiz.innerHTML = '工場・取引先' + (needBiz ? '<span class="tabbadge">' + needBiz + '</span>' : '');
+  var tabDead = document.getElementById('tabDead'); if (tabDead) tabDead.innerHTML = 'デッドニング東京' + (needDead ? '<span class="tabbadge">' + needDead + '</span>' : '');
   var frOpen = !q && (TAB === 'all' || TAB === 'need') ? FORMRES.filter(function(x) { return x.state === 'open'; }) : [];
   var fbox = (!q && (TAB === 'all' || TAB === 'need') ? eveBoxHtml() : '') + (frOpen.length ? '<div class="frbox"><div class="frh">予約フォームの未処理 ' + frOpen.length + '件</div>' + frOpen.map(function(x) { return formResItemHtml(x, true); }).join('') + '</div>' : '');
-  if (!items.length) { document.getElementById('rows').innerHTML = fbox + '<div class="empty">' + (q ? '「' + esc(document.getElementById('search').value.trim()) + '」に一致する人はいません' : (TAB === 'need' ? '未対応はありません 🎉' : ownFilterOn() ? 'あなたの番の件はありません 🎉<br><span style="font-size:12px">他の件は上の「全部」で見られます</span>' : 'まだ記録がありません')) + '</div>'; formResBind(document.getElementById('rows')); eveBind(document.getElementById('rows')); return; }
+  if (!items.length) { document.getElementById('rows').innerHTML = fbox + '<div class="empty">' + (q ? '「' + esc(document.getElementById('search').value.trim()) + '」に一致する人はいません' : (TAB === 'need' ? '未対応はありません 🎉' : TAB === 'dead' && !deadOnly().length ? 'デッドニング東京のLINEは、まだこの受信箱につながっていません' : ownFilterOn() ? 'あなたの番の件はありません 🎉<br><span style="font-size:12px">他の件は上の「全部」で見られます</span>' : 'まだ記録がありません')) + '</div>'; formResBind(document.getElementById('rows')); eveBind(document.getElementById('rows')); return; }
   document.getElementById('rows').innerHTML = fbox + items.map(function(it, i) {
     var name = (it.customer && it.customer.name) ? custLabel(it) : bizLabel(it);
     var tags = '';
@@ -1972,7 +1977,7 @@ window.addEventListener('popstate', function() {
 document.getElementById('tCust').onclick = function(e) { e.preventDefault(); if (CUR && CUR.customer && CUR.customer.row) openStaffPage('?action=customerDetail&row=' + CUR.customer.row); return false; };
 document.getElementById('reload').onclick = function(e) { e.preventDefault(); manualReload(); };
 Array.prototype.forEach.call(document.querySelectorAll('.tabs div'), function(el) {
-  el.onclick = function() { Array.prototype.forEach.call(document.querySelectorAll('.tabs div'), function(x){ x.classList.remove('on'); }); el.classList.add('on'); TAB = el.getAttribute('data-tab'); var sq = document.getElementById('search'); if (sq.value) { sq.value = ''; } /* 検索中にタブを押したら検索を解除して切り替える（2026-09-15 吉永さん指摘「工場を押しても開かない」） */ renderList(); ownbarUpdate(); if (TAB === 'biz' && BIZ === null) loadBiz(false); };
+  el.onclick = function() { Array.prototype.forEach.call(document.querySelectorAll('.tabs div'), function(x){ x.classList.remove('on'); }); el.classList.add('on'); TAB = el.getAttribute('data-tab'); var sq = document.getElementById('search'); if (sq.value) { sq.value = ''; } /* 検索中にタブを押したら検索を解除して切り替える（2026-09-15 吉永さん指摘「工場を押しても開かない」） */ renderList(); ownbarUpdate(); if ((TAB === 'biz' || TAB === 'dead') && BIZ === null) loadBiz(false); };
 });
 document.getElementById('search').addEventListener('input', function() { if (this.value.trim() && BIZ === null) loadBiz(false); renderList(); });
 document.getElementById('searchClear').onclick = function() { var i = document.getElementById('search'); i.value = ''; renderList(); i.focus(); };
@@ -2738,6 +2743,7 @@ function mitsumoaBadge() {
   t.innerHTML = 'ミツモア' + (n ? '<span class="tabbadge">' + n + '</span>' : '');
 }
 function loadMitsumoa(silent) {
+  return; // 2026-11-30 ミツモアの募集を止めたので読まない（再開するときはこの行とタブを戻す）
   if (MITSUMOA_LOADING) return; MITSUMOA_LOADING = true;
   api({ op: 'mitsumoaList' }).then(function(r) {
     MITSUMOA_LOADING = false;
@@ -2887,8 +2893,7 @@ function mitsumoaDone() {
     toast(undo ? '未対応に戻しました' : '対応済みにしました（新しいメッセージが来ると戻ります）'); mitsumoaBadge(); loadMitsumoa(true);
   });
 }
-setTimeout(function() { loadMitsumoa(true); }, 900);
-setInterval(function() { if (document.visibilityState === 'visible' && document.getElementById('tabMitsumoa').style.display !== 'none') loadMitsumoa(true); }, 60000);
+try { localStorage.removeItem('rakuruma_inbox_mitsumoa'); } catch (e) {}
 setTimeout(function() { loadCurama(true); }, 800);
 setInterval(function() { if (document.visibilityState === 'visible' && CURAMA_ON) loadCurama(true); }, 60000);
 // 即時反映（2026-09-24）：VPSからの押し込み（Server-Sent Events）。LINEが届いた瞬間・送った瞬間に一覧とトークを取り直す。
@@ -2903,7 +2908,7 @@ function connectEvents() {
     if (d && d.type === 'mitsumoa') { loadMitsumoa(true); return; }
     if (d && d.type === 'curama') { loadCurama(true); if (CURC && document.body.classList.contains('cmode')) openCurama(CURC, true); return; }
     if (!d || d.type !== 'update') return;
-    if (d.src === 'biz') { if (BIZ !== null || TAB === 'biz') loadBiz(true); } else loadList();
+    if (d.src === 'biz') { if (BIZ !== null || TAB === 'biz' || TAB === 'dead') loadBiz(true); } else loadList();
     if (CUR && CUR.uid === d.uid && (CUR.src || 'cust') === (d.src || 'cust')) pollThread();
   };
 }
