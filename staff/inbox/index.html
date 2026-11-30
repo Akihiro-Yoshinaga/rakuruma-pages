@@ -27,7 +27,7 @@
   .tabs { display:flex; border-bottom:1px solid var(--line); background:#fff; position:sticky; top:52px; z-index:4; }
   .tabs div { flex:1; text-align:center; padding:12px 0; font-size:15px; font-weight:600; color:#8A94A6; cursor:pointer; }
   .tabs .on { color:var(--navy); border-bottom:3px solid var(--navy); }
-  @media (max-width:480px) { .tabs div { flex:1 1 auto; font-size:13px; white-space:nowrap; } }
+  .tabs div { flex:1 1 auto; font-size:13px; white-space:nowrap; } /* 4つを1行に収める（PCの一覧は幅400px） */
   .teiki { display:inline-block; background:var(--navy); color:#fff; font-size:11px; font-weight:800; line-height:18px; width:18px; height:18px; border-radius:4px; text-align:center; margin-right:5px; vertical-align:2px; }
   .hdr .teiki { background:#fff; color:var(--navy); }
   .tabbadge { display:inline-block; min-width:18px; height:18px; line-height:18px; padding:0 5px; margin-left:4px; border-radius:9px; background:#E53E3E; color:#fff; font-size:11px; font-weight:700; text-align:center; vertical-align:1px; }
@@ -1011,7 +1011,7 @@ function renderList() {
     if (it.customer && it.customer.contact) tags += '<span class="tag t-done">' + esc(custNote(it.customer)) + '</span>';
     if (it.sched && it.sched.length) tags += '<span class="tag t-sched">⏰ ' + esc(String(it.sched[0].at).slice(5).replace(/^0/, '').replace('/0', '/')) + ' 送信予約' + (it.sched.length > 1 ? '×' + it.sched.length : '') + '</span>';
     if (it.src !== 'biz') tags += workTag(it);
-    if (it.src === 'biz') tags += ownerTag(it) + '<span class="tag t-biz">工場・取引先</span>';
+    if (it.src === 'biz') tags += ownerTag(it) + '<span class="tag t-biz">' + (isDead(it) ? 'デッドニング東京' : '工場・取引先') + '</span>';
     else if (it.customer) tags += vehicleTags(it.customer); else if (!it.noLog) tags += it.nick ? '<span class="tag t-done">顧客リスト未登録（名前を付けた方）</span>' : '<span class="tag t-new">新規・未登録</span>';
     if (it.src !== 'biz' && it.customer && it.nick) tags += '<span class="tag t-done" title="公式LINEで付けた名前">' + esc(it.nick) + '</span>';
     if (it.hidden) tags += '<span class="tag t-hidden">非表示中（開くと戻ります）</span>';
@@ -1110,7 +1110,7 @@ function openThread(it) {
   document.getElementById('tName').innerHTML = (it.customer && it.customer.teiki ? '<span class="teiki" title="定期利用プラン">定</span>' : '') + esc(name);
   loadNextEvent(it);
   loadFormResFor(it);
-  document.getElementById('tSub').textContent = it.src === 'biz' ? (it.isMail ? 'メールのやりとり（support@rakuruma.com）。送ると、相手から最後に届いたメールの差出人だけに返信します（CCの人には届きません）。写真・添付はGmailから' : it.pendingGroup ? 'グループのトーク（まだここからは送れません。相手が次に発言するとつながります。返信はLINE公式アカウントのアプリから）' : it.isGroup ? 'グループのトーク（返信はグループ全員に届きます）' : '工場・取引先（ラクルマ ご依頼・相談）') : (it.customer ? [custNote(it.customer), vehicleLine(it.customer)].filter(String).join('・') : 'LINE表示名: ' + (it.displayName || '不明') + (it.nick ? '（公式LINEで付けた名前で表示）' : ''));
+  document.getElementById('tSub').textContent = isDead(it) ? 'デッドニング東京の公式LINE（送ると、デッドニング東京から届きます）' : it.src === 'biz' ? (it.isMail ? 'メールのやりとり（support@rakuruma.com）。送ると、相手から最後に届いたメールの差出人だけに返信します（CCの人には届きません）。写真・添付はGmailから' : it.pendingGroup ? 'グループのトーク（まだここからは送れません。相手が次に発言するとつながります。返信はLINE公式アカウントのアプリから）' : it.isGroup ? 'グループのトーク（返信はグループ全員に届きます）' : '工場・取引先（ラクルマ ご依頼・相談）') : (it.customer ? [custNote(it.customer), vehicleLine(it.customer)].filter(String).join('・') : 'LINE表示名: ' + (it.displayName || '不明') + (it.nick ? '（公式LINEで付けた名前で表示）' : ''));
   var cust = document.getElementById('tCust');
   if (it.customer) { cust.style.display = 'inline-block'; cust.href = '#'; } else cust.style.display = 'none';
   document.getElementById('btnLink').style.display = (it.src === 'cust' && !it.customer) ? 'inline-block' : 'none';
