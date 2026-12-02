@@ -631,6 +631,10 @@
           <div style="font-size:11px;color:#666;margin-top:3px;padding-left:4px;"><span id="fetched-time"></span>時点</div>
         </div>
 
+        <div id="wash-day-note" style="display:none; background:#eef4ff; border:1.5px solid #b9cdf0; border-radius:10px; padding:10px 12px; font-size:13px; color:#003B8B; line-height:1.6; margin:0 0 16px;">
+          出張洗車は <b>水曜・木曜・第2金曜（11時〜）・第3土曜</b> にうかがっています。ほかの日をご希望の方は、<a href="https://lin.ee/r0BAZkR0" target="_blank" rel="noopener" style="color:#003B8B;font-weight:700;">LINEでご相談ください</a>。
+        </div>
+
         <!-- 第1希望 -->
         <div class="datetime-section" style="margin-bottom:20px;">
           <div class="slot-header">
@@ -1137,6 +1141,20 @@
   };
   // 現在表示中の日付インデックス
   const activeDateIndex = { 1: 0, 2: 0 };
+  let lastAvailData = null; // 取得した空き状況（メニューを変えたときに作り直す）
+
+  // 出張洗車をうかがう日（2026-12-03 決定）：水・木・第2金（永田さんの後＝11時以降）・第3土
+  function isWashMenu() { return document.getElementById('menu').value === '出張洗車'; }
+  function washDaySlots(day) {
+    // 年末年始は洗車を受けない（2026-12-25〜2027-01-05。洗車は12/24まで・LINEは1/6再開）
+    if (day.date >= '2026-12-25' && day.date <= '2027-01-05') return null;
+    const d = new Date(day.date + 'T00:00:00');
+    const w = d.getDay(), nth = Math.ceil(d.getDate() / 7);
+    if (w === 3 || w === 4) return day.slots;
+    if (w === 6 && nth === 3) return day.slots;
+    if (w === 5 && nth === 2) return day.slots.filter(t => t >= '11:00');
+    return null;
+  }
 
   // ============================================================
   // 起動時：空き状況を取得（リトライ付き）
@@ -1178,6 +1196,22 @@
     if (!isWash) document.getElementById('anshin_check').checked = false;
   }
   document.getElementById('menu').addEventListener('change', updateMenuExtras);
+  // メニューを変えたら、選べる日を作り直す（洗車は洗車の日だけ）
+  document.getElementById('menu').addEventListener('change', function () {
+    if (!lastAvailData || isFallbackMode) return;
+    availabilityData = buildDisplayDays(lastAvailData);
+    [1, 2].forEach(p => {
+      const s = selection[p];
+      const day = availabilityData.find(d => d.date === s.date && !d.closed);
+      if (s.date && !day) {
+        selection[p] = { date: null, time: null };
+        document.getElementById(`slot${p}-value`).value = '';
+        updateSelectedDisplay(p);
+      }
+      activeDateIndex[p] = 0;
+    });
+    renderSlotUI();
+  });
 
   // ?menu=車検見積もり のように指定されていれば、その項目を最初から選んでおく
   // （LINEの概算カードから「正確なお見積もりを依頼する」で開かれたときに使う）
@@ -1259,6 +1293,7 @@
     fetchOnce(timeoutMs)
       .then(data => {
         if (data.error) throw new Error(data.error);
+        lastAvailData = data;
         availabilityData = buildDisplayDays(data);
         showForm(true);
         document.getElementById('slot-availability-note').style.display = 'block';
@@ -1310,6 +1345,7 @@
         .then(data => {
           if (data.error) throw new Error(data.error);
           if (document.getElementById('slot1-manual').value || document.getElementById('slot2-manual').value) return;
+          lastAvailData = data;
           const days = buildDisplayDays(data);
           if (!days.some(d => !d.closed)) return;
           availabilityData = days;
@@ -1332,7 +1368,12 @@
     const days = (data.availability || []).map(d => ({ date: d.date, slots: d.slots || [], closed: false }));
     (data.closedDates || []).forEach(dt => days.push({ date: dt, slots: [], closed: true }));
     days.sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-    return days;
+    const wash = isWashMenu();
+    document.getElementById('wash-day-note').style.display = wash ? 'block' : 'none';
+    if (!wash) return days;
+    // 洗車の日以外は出さない（定休日の表示はそのまま）
+    return days.filter(day => day.closed || washDaySlots(day) !== null)
+      .map(day => day.closed ? day : Object.assign({}, day, { slots: washDaySlots(day) }));
   }
 
   function renderSlotUI() {
