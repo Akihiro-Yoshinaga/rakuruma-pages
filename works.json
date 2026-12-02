@@ -1,5 +1,41 @@
 [
   {
+    "id": "052113ad-1d39-4364-875b-d7edde016fe1",
+    "date": "2026.12.02",
+    "maker": "",
+    "car": "",
+    "note": "定期洗車を実施しました。",
+    "staff": "吉永",
+    "photo": "https://drive.google.com/thumbnail?id=1hV9tpGwcGZjSDcfJHJh-CXksumiYwPZu&sz=w800",
+    "url": "https://script.google.com/macros/s/AKfycbyAqquwyC0b-2MeriwzDH1b5W4x9ol7CjmDWssq_F1ijo-8HR9C81OSqM_Mtcjsd_Gw/exec?action=view&id=052113ad-1d39-4364-875b-d7edde016fe1",
+    "review": "洗車",
+    "rating": "0"
+  },
+  {
+    "id": "26f880aa-8c3e-4cfd-89d5-ff5ad63b7ffe",
+    "date": "2026.12.02",
+    "maker": "",
+    "car": "",
+    "note": "定期洗車を実施しました。",
+    "staff": "吉永",
+    "photo": "https://drive.google.com/thumbnail?id=16zQLYDAgmc9ajr8LjFQsiziZFNLIHSFn&sz=w800",
+    "url": "https://script.google.com/macros/s/AKfycbyAqquwyC0b-2MeriwzDH1b5W4x9ol7CjmDWssq_F1ijo-8HR9C81OSqM_Mtcjsd_Gw/exec?action=view&id=26f880aa-8c3e-4cfd-89d5-ff5ad63b7ffe",
+    "review": "洗車",
+    "rating": "0"
+  },
+  {
+    "id": "ec11ded3-03e3-40b7-9292-cf3faf3cbda3",
+    "date": "2026.12.02",
+    "maker": "",
+    "car": "",
+    "note": "オイル交換の表示（OIL CHANGE REQUIRED）をリセットし、エンジンをかけ直して消えていることを確認しました。\n定期の点検を行い、車の下回りも確認しましたが、特に問題はありませんでした。\nバッテリーを専用の機械で測定し、健全性99%（591CCA）で問題ありませんでした。\nタイヤの空気圧が少し減っていたため、補充しました。",
+    "staff": "吉永",
+    "photo": "https://drive.google.com/thumbnail?id=1RwmBV6KCS1N_a_XYjfCi4qH0XdFxDs3R&sz=w800",
+    "url": "https://script.google.com/macros/s/AKfycbyAqquwyC0b-2MeriwzDH1b5W4x9ol7CjmDWssq_F1ijo-8HR9C81OSqM_Mtcjsd_Gw/exec?action=view&id=ec11ded3-03e3-40b7-9292-cf3faf3cbda3",
+    "review": "",
+    "rating": "0"
+  },
+  {
     "id": "43d21a22-ffb4-4d97-8592-68f287666e6b",
     "date": "2026.11.28",
     "maker": "",
