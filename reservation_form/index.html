@@ -714,7 +714,6 @@
         <select id="menu" name="menu">
           <option value="出張洗車" selected>出張洗車</option>
           <option value="車検見積もり">車検見積もり（ご自宅・約15分・無料）</option>
-          <option value="オイル交換">オイル交換</option>
           <option value="タイヤ履き替え">タイヤ履き替え</option>
           <option value="ドラレコ等パーツ取り付け">ドラレコ等パーツ取り付け</option>
           <option value="その他">その他</option>
@@ -1049,7 +1048,7 @@
         if (LINE_ID_TOKEN) {
           // LINE内から予約する人には「連携」の文言を一切見せない（自動で紐付くため）
           const b = document.getElementById('submit-btn');
-          if (b) b.textContent = '予約する';
+          if (b) b.textContent = '予約リクエストを送る';
           const note = document.getElementById('line-link-note');
           if (note) note.style.display = 'none';
           liffDebug('→ 自動連携モード（ボタン変更＋連携の注意文を非表示）');
@@ -1616,7 +1615,7 @@
     })
     .catch(() => {
       btn.disabled = false;
-      btn.textContent = LINE_ID_TOKEN ? '予約する' : '次のステップへ → LINE連携';
+      btn.textContent = LINE_ID_TOKEN ? '予約リクエストを送る' : '次のステップへ → LINE連携';
       alert('送信に失敗しました。通信状況を確認して再度お試しください。');
     });
   });
