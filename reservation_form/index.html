@@ -769,15 +769,15 @@
         <input type="checkbox" id="first_time" name="first_time" value="はい" />
         <div>
           <div class="check-label">初めてのご利用ですか？</div>
-          <div class="check-note">チェックを入れると初回限定価格（6,000円）が適用されます</div>
+          <div class="check-note">駐車スペースなど、当日の段取りを確認します</div>
         </div>
       </label>
 
       <!-- 料金表示 -->
       <div id="price-display" style="display:none; margin:12px 0; padding:16px; background:var(--blue-light); border-radius:10px; text-align:center;">
         <div style="font-size:13px;color:var(--blue-mid);margin-bottom:4px;">ご利用料金（目安）</div>
-        <div id="price-total" style="font-size:28px;font-weight:900;color:var(--blue-dark);">6,000円〜</div>
-        <div style="font-size:11px;color:var(--gray-400);margin-top:4px;">※車の状態により変動する場合があります</div>
+        <div id="price-total" style="font-size:28px;font-weight:900;color:var(--blue-dark);">7,700円〜</div>
+        <div style="font-size:11px;color:var(--gray-400);margin-top:4px;">※SUV・ミニバン（全長4.5m以上）は＋1,100円<br>※車の状態により変動する場合があります</div>
       </div>
 
       <!-- 駐車スペース（初回チェック時のみ表示） -->
@@ -1244,15 +1244,14 @@
 
   // 料金計算
   function updatePrice() {
-    const isFirst = document.getElementById('first_time').checked;
     const isWash = document.getElementById('menu').value === '出張洗車';
     const priceDisplay = document.getElementById('price-display');
-    if (!isFirst || !isWash) {
+    if (!isWash) {
       priceDisplay.style.display = 'none';
       return;
     }
     priceDisplay.style.display = 'block';
-    const base = 6000;
+    const base = 7700;   // 初回お試し6,000円は2026-12-03にやめた。セダン・コンパクトの通常料金から表示
     const hasIndoor = document.getElementById('indoor_cleaning').checked;
     const hasOptions = document.querySelectorAll('input[name="option"]:checked').length > 0;
     let total = base + (hasIndoor ? 2200 : 0);
