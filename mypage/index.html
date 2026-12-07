@@ -364,9 +364,10 @@ body {
 <div id="phone" class="center hidden">
   <div class="panel">
     <div class="icon-big">📱</div>
-    <p style="font-weight:700;color:#1a202c;font-size:16px;margin-bottom:8px;">初回のみ電話番号を入力してください</p>
-    <p>ラクルマにご登録済みの電話番号を入力すると、<br>過去の作業履歴を確認できます。</p>
+    <p style="font-weight:700;color:#1a202c;font-size:16px;margin-bottom:8px;">初回のみ電話番号とお名前を入力してください</p>
+    <p>ラクルマにご登録済みの電話番号とお名前（名字）を入力すると、<br>過去の作業履歴を確認できます。</p>
     <input type="tel" id="phoneInput" placeholder="09012345678" inputmode="numeric">
+    <input type="text" id="nameInput" placeholder="名字（例：山田）" autocomplete="family-name" style="margin-top:8px;">
     <button id="phoneBtn">確認する</button>
     <div class="err hidden" id="phoneErr"></div>
   </div>
@@ -940,11 +941,13 @@ function submitPhone() {
   var errEl = document.getElementById('phoneErr');
   errEl.classList.add('hidden');
   if (!phone) { errEl.textContent = '電話番号を入力してください'; errEl.classList.remove('hidden'); return; }
+  var name = (document.getElementById('nameInput').value || '').replace(/[\s　]/g, '');
+  if (!name) { errEl.textContent = 'お名前（名字）を入力してください'; errEl.classList.remove('hidden'); return; }
   var token = getToken();
   if (!token) { goLineLogin(); return; }
   var btn = document.getElementById('phoneBtn');
   btn.disabled = true;
-  fetch(GAS_URL + '?action=historyLink&token=' + encodeURIComponent(token) + '&phone=' + encodeURIComponent(phone))
+  fetch(GAS_URL + '?action=historyLink&token=' + encodeURIComponent(token) + '&phone=' + encodeURIComponent(phone) + '&name=' + encodeURIComponent(name))
     .then(function(r) { return r.json(); })
     .then(function(d) {
       if (d.ok) {
