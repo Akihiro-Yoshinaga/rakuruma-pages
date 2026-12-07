@@ -4,9 +4,50 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
 <title>ラクルマ｜工場の案件</title>
-<!-- 工場の案件ボードの短いURL（2026-11-16）。中継（/staff/go/）へ飛ぶだけ。ボードは枠で出るのでGASの帯が出ない -->
-<script>location.replace('/staff/go/?q=' + encodeURIComponent('?action=factoryBoard'));</script>
+<!-- 工場の案件ボード（2026-12-07 社外向けに作り替え）。
+     マックスエネルギーの人は、工場ボード専用の入場券（fb1.・この端末だけに保存）で、別のGAS（そのスプレッドシートしか読めない）のボードを見る。
+     予約管理GASのスタッフの入場券を持っている人（吉永さん）は、今までどおり予約管理GASのボード（金額・メモつき）を開く。 -->
+<style>
+  body { margin:0; font-family:"Hiragino Sans","Noto Sans JP",sans-serif; background:#F7FAFC; color:#1A202C; display:flex; min-height:100vh; align-items:center; justify-content:center; padding:20px; box-sizing:border-box; }
+  .card { background:#fff; border-radius:16px; padding:32px 24px; max-width:420px; width:100%; text-align:center; box-shadow:0 4px 16px rgba(0,0,0,.08); }
+  .msg { font-size:15px; color:#4A5568; line-height:1.7; }
+  .btn { display:inline-block; margin-top:18px; background:#06C755; color:#fff; font-weight:700; text-decoration:none; padding:14px 22px; border-radius:12px; font-size:16px; }
+</style>
 </head>
-<body><p><a href="/staff/go/?q=%3Faction%3DfactoryBoard">工場の案件を開く</a></p></body>
+<body>
+<div class="card"><div class="msg" id="msg">開いています…</div><div id="act"></div></div>
+<script>
+(function () {
+  if (window.top !== window.self) { document.getElementById('msg').innerHTML = '<a href="/staff/factory/" target="_top">工場の案件を開く</a>'; return; }
+  var BOARD_URL = 'https://script.google.com/macros/s/AKfycbzhPshb3JsAJn4oCVvSFdT346D1aN3yClitiFugc1mXEappQ0lERpCepF9Prx5pa10/exec';
+  var LINE_CHANNEL_ID = '2004330318', CALLBACK_URL = 'https://rakuruma.com/staff-callback.html';
+  var params = new URLSearchParams(location.search);
+  var msg = document.getElementById('msg'), act = document.getElementById('act');
+  function get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }
+  function login() {
+    try { localStorage.removeItem('rakuruma_fb_token'); } catch (e) {}
+    var url = 'https://access.line.me/oauth2/v2.1/authorize?response_type=code&client_id=' + LINE_CHANNEL_ID
+      + '&redirect_uri=' + encodeURIComponent(CALLBACK_URL) + '&state=factory&scope=profile&initial_amr_display=lineqr';
+    msg.textContent = 'ラクルマ 工場の案件ボードです。LINEでログインしてください。';
+    act.innerHTML = '<a class="btn" href="' + url + '">LINEでログイン</a>';
+  }
+  if (params.get('relogin') === '1') { login(); return; }
+  var fb = get('rakuruma_fb_token');
+  var m = fb.match(/^fb1\.U[0-9a-f]{32}\.(\d{13})\.[0-9a-f]{32}$/);
+  if (m && Number(m[1]) > Date.now()) {
+    document.body.style.cssText = 'margin:0;padding:0;display:block;min-height:0;background:#fff';
+    var fr = document.createElement('iframe');
+    fr.src = BOARD_URL + '?t=' + encodeURIComponent(fb); fr.title = '工場の案件';
+    fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;display:block';
+    document.body.innerHTML = ''; document.body.appendChild(fr);
+    return;
+  }
+  // 予約管理GASのスタッフの入場券がある人（吉永さん）は、今までの予約管理GASのボードへ
+  if (/^st1\./.test(get('rakuruma_staff_token'))) { location.replace('/staff/go/?q=' + encodeURIComponent('?action=factoryBoard')); return; }
+  login();
+})();
+</script>
+</body>
 </html>
