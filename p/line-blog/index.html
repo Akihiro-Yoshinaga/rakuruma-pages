@@ -70,7 +70,13 @@
   // （iPhoneは13件中4件、LIFFを通らない整備LPなどは34件中18件）、ページを4回乗り継ぐ間にLINEアプリが
   // 自動で開かなくなっている疑い。誰が来たかは journeySummary の「推定（直後の友だち追加）」で追える。
   // 判定：Androidのブログ→LINEが6件たまった時点で、人が分かった割合を0/6と比べる
-  var DEST = (d === 'ios' || d === 'owner')
+  // 2026-12-07〜2027-01-04 試験（吉永さんOK「案2の試験も進めて」）：iPhoneもLIFFを通さず友だち追加へ直接。
+  // 9/8〜12/7のブログ→LINEは、押した人のうち友だち追加まで来たのがiPhone（LIFF経由）10/28＝36%、
+  // 整備LP（LIFFなし）のiPhoneは21/38＝55%。LIFFの段差が原因かを確かめる。
+  // 判定（1月上旬）：op=journeySummary&key=hp_blog_line で12/7以降のiPhoneの友だち追加率を36%と比べる。
+  // 上がらなければ USE_LIFF_IOS を true に戻す。本人の端末（owner）は動作確認のためLIFFのまま。
+  var USE_LIFF_IOS = false;
+  var DEST = ((d === 'ios' && USE_LIFF_IOS) || d === 'owner')
     ? LIFF_ENTRY + '?k=' + k + '&src=hp_blog_line&d=' + d + (bid ? '&bid=' + bid : '')
     : LINE_ADD;
   setTimeout(function () { location.replace(DEST); }, 300);
