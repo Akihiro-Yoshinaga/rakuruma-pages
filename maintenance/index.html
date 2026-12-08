@@ -1482,6 +1482,15 @@
       max-width: 600px;
     }
 
+    /* BEST3カードを押せるように（2026-12-08・Clarityで押されて反応なしだった） */
+    a.service-killer-link { color: inherit; text-decoration: none; }
+    .service-killer-more { margin-top: 8px; font-size: 13px; font-weight: 700; color: var(--color-primary-blue); }
+    /* テスラの写真を押すと拡大 */
+    .tesla-shot img { cursor: zoom-in; }
+    .ph-zoom { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,.88); display: flex; align-items: center; justify-content: center; padding: 16px; cursor: zoom-out; }
+    .ph-zoom img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 6px; }
+    .ph-zoom-close { position: absolute; top: 12px; right: 16px; color: #fff; font-size: 30px; line-height: 1; background: none; border: 0; cursor: pointer; }
+
     /* テスラ施工実例ギャラリー */
     .tesla-gallery {
       display: grid;
@@ -2687,35 +2696,38 @@
 
     <div class="service-killer-grid">
 
-      <div class="service-killer-card">
+      <a class="service-killer-card service-killer-link" href="#price-parts" data-open="price-parts">
         <img class="service-killer-img" src="/assets/images/voice-mirror-dashcam-photo.webp" alt="ドライブレコーダー取付の作業写真" loading="lazy">
         <div class="service-killer-body">
           <span class="service-killer-label">人気 No.1</span>
           <div class="service-killer-title">ドラレコ・レーダー探知機・テレビキャンセラー取付</div>
           <p class="service-killer-desc">ナビ・ETCも。ネットで買ったパーツの持ち込み大歓迎。輸入車や「ディーラーで断られた」もご相談ください。</p>
           <p class="service-killer-price">ドラレコ（前後2カメラ）¥15,000 ／ レーダー探知機 ¥10,000 ／ テレビキャンセラー ¥10,000</p>
+          <p class="service-killer-more">パーツ取付の料金を見る →</p>
         </div>
-      </div>
+      </a>
 
-      <div class="service-killer-card">
+      <a class="service-killer-card service-killer-link" href="#price-regular" data-open="price-regular">
         <img class="service-killer-img" src="/assets/images/works-diagnosis.webp" alt="バッテリー交換など消耗品交換の作業写真" loading="lazy">
         <div class="service-killer-body">
           <span class="service-killer-label">人気 No.2</span>
           <div class="service-killer-title">バッテリー・タイヤなど消耗品交換</div>
           <p class="service-killer-desc">店舗へ行く手間ゼロ。ご自宅の駐車場で、そのまま交換が完了します。</p>
           <p class="service-killer-price">バッテリー ¥10,000〜 ／ タイヤ履き替え(4本) ¥11,000 ／ オイル ¥5,500〜</p>
+          <p class="service-killer-more">消耗品交換の料金を見る →</p>
         </div>
-      </div>
+      </a>
 
-      <div class="service-killer-card">
+      <a class="service-killer-card service-killer-link" href="/shaken/">
         <img class="service-killer-img" src="/assets/images/image_4.webp" alt="車検・点検の作業写真" loading="lazy">
         <div class="service-killer-body">
           <span class="service-killer-label">人気 No.3</span>
           <div class="service-killer-title">車検（引き取り納車）</div>
           <p class="service-killer-desc">ご自宅までお車を引き取りに伺い、車検完了後にお届け。貴重な休日を潰しません。</p>
           <p class="service-killer-price">車検（24ヶ月点検込み） 国産 ¥51,700〜／輸入車 ¥61,600〜（各＋法定費用）</p>
+          <p class="service-killer-more">出張車検のくわしい内容を見る →</p>
         </div>
-      </div>
+      </a>
 
     </div>
 
@@ -2777,7 +2789,7 @@
     <div class="accordion">
 
       <!-- 定期メンテナンス -->
-      <div class="accordion-item open">
+      <div class="accordion-item open" id="price-regular">
         <button class="accordion-trigger" onclick="toggleAccordion(this)">
           <div class="accordion-trigger-left">
             <span style="font-size:20px;">🛢️</span>
@@ -2822,7 +2834,7 @@
       </div>
 
       <!-- カーナビ・AV・電装 -->
-      <div class="accordion-item">
+      <div class="accordion-item" id="price-parts">
         <button class="accordion-trigger" onclick="toggleAccordion(this)">
           <div class="accordion-trigger-left">
             <span style="font-size:20px;">📱</span>
@@ -3408,6 +3420,38 @@
     const item = btn.closest('.accordion-item');
     item.classList.toggle('open');
   }
+
+  // BEST3カード → 料金表の該当の段を開いてから飛ぶ（#price-parts など。URLの#で来たときも開く）
+  function openPriceItem(id) {
+    const el = id && document.getElementById(id);
+    if (el && el.classList.contains('accordion-item')) el.classList.add('open');
+  }
+  document.querySelectorAll('[data-open]').forEach(function (a) {
+    a.addEventListener('click', function () { openPriceItem(a.getAttribute('data-open')); });
+  });
+  if (location.hash) openPriceItem(location.hash.slice(1));
+
+  // テスラの写真を押すと拡大（戻る操作・もう一度押す・×で閉じる）
+  (function () {
+    var box = null;
+    function close() { if (box) { box.remove(); box = null; } }
+    document.querySelectorAll('.tesla-shot img').forEach(function (img) {
+      img.addEventListener('click', function () {
+        close();
+        box = document.createElement('div');
+        box.className = 'ph-zoom';
+        box.innerHTML = '<button class="ph-zoom-close" aria-label="閉じる">×</button>';
+        var big = document.createElement('img');
+        big.src = img.currentSrc || img.src; big.alt = img.alt;
+        box.appendChild(big);
+        box.addEventListener('click', function () { history.back(); });
+        document.body.appendChild(box);
+        history.pushState({ phZoom: 1 }, '');
+      });
+    });
+    window.addEventListener('popstate', close);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box) history.back(); });
+  })();
 
   // GASから作業実績を取得してカルーセルを構築
   const GAS_URL = 'https://script.google.com/macros/s/AKfycbyAqquwyC0b-2MeriwzDH1b5W4x9ol7CjmDWssq_F1ijo-8HR9C81OSqM_Mtcjsd_Gw/exec';
