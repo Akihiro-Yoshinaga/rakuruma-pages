@@ -42,6 +42,27 @@
   // 保存済みの券が通らなかった＝ログインし直す。そうでなければ（券なしのURLから来ただけ）保存済みの券で開き直す
   var goAt = 0; try { goAt = Number(sessionStorage.getItem('staffGoAt') || 0); } catch (e) {}
   if (params.get('relogin') === '1' && Date.now() - goAt < 30000) { try { sessionStorage.removeItem('staffGoAt'); } catch (e) {} login(); return; }
+  // 開くだけの画面はそのまま進む。送信・削除・保存など「押すと何かが起きる」行き先は、確認を1回はさむ（2026-12-08 監査「高」：
+  // 細工したリンクをログイン済みのスタッフが1回押すだけで、顧客の削除やLINE送信が走った）
+  var VIEW = { customers:1, customerDetail:1, customerDetailByPhone:1, customerJump:1, factoryBoard:1, washBoard:1, kenteiHome:1, links:1,
+    carInspectionReminders:1, sendCarInspectionReminder:1, reminders:1, washReminders:1, email:1, newReport:1,
+    blogTodo:1, blogApprove:1, gbpConfirm:1, gbpAuthCallback:1 };
+  var LABEL = { sendLineOnly:'お客様へLINEを送る', sendEmail:'お客様へメールを送る', setBodySize:'ボディサイズを保存する',
+    deleteCustomer:'顧客を削除する', deleteCustomerPhoto:'顧客の写真を削除する', sendLineToCustomer:'お客様へLINEを送る', saveLineId:'LINEの紐付けを保存する' };
+  var am = q.match(/^\?(?:action|page)=([\w-]+)/), dest0 = am ? am[1] : '';
+  function escT(v) { return String(v).replace(/[&<>"']/g, function (c) { return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+  // 「実行する」を押した印はこの端末のこのタブにだけ置く（URLに ok= を付けて飛ばされても通らない）。押してから60秒・同じ行き先だけ有効
+  var okMark = null; try { okMark = JSON.parse(sessionStorage.getItem('staffGoOk') || 'null'); sessionStorage.removeItem('staffGoOk'); } catch (e) {}
+  var confirmed = !!(okMark && okMark.q === q && Date.now() - okMark.at < 60000);
+  if (!VIEW[dest0] && !confirmed) {
+    var rows = []; new URLSearchParams(q.slice(1)).forEach(function (v, k) { if (k !== 'action' && k !== 'page') rows.push(escT(k) + '：' + escT(v.length > 80 ? v.slice(0, 80) + '…' : v)); });
+    msg.innerHTML = '<b>' + escT(LABEL[dest0] || ('「' + dest0 + '」を実行する')) + '</b><br>このリンクを押すと、すぐに実行されます。<br>自分で開いたリンクでなければ、ここで閉じてください。'
+      + (rows.length ? '<div style="text-align:left;font-size:13px;color:#718096;margin-top:12px;word-break:break-all">' + rows.join('<br>') + '</div>' : '');
+    var b = document.createElement('a'); b.className = 'btn'; b.href = ''; b.textContent = '実行する';
+    b.onclick = function () { try { sessionStorage.setItem('staffGoOk', JSON.stringify({ q: q, at: Date.now() })); } catch (e) {} location.reload(); return false; };
+    act.innerHTML = ''; act.appendChild(b);
+    return;
+  }
   StaffTicket.init().then(function (t) {
     if (!t || !/^(st1\.|U[0-9a-f]{32}$)/.test(t)) { login(); return; }
     return StaffTicket.linkTicket().then(function (r) {
