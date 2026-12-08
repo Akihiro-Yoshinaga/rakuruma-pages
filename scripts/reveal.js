@@ -52,12 +52,17 @@
         if (!targets.length) return;
         void document.body.offsetHeight;
         targets.forEach(function (el) { el.style.transition = ''; });
+        var lastY = window.scrollY, scrollingUp = false;
+        window.addEventListener('scroll', function () {
+            var y = window.scrollY;
+            if (y !== lastY) { scrollingUp = y < lastY; lastY = y; }
+        }, { passive: true });
         var io = new IntersectionObserver(function (entries) {
             entries.forEach(function (e) {
                 if (e.isIntersecting) {
                     var el = e.target;
                     // 上へスクロールして画面の上から入ってきた要素は、上から下りてくる（下から上がると逆向きに見える）
-                    if (e.boundingClientRect.top < (window.innerHeight || vh) / 2) {
+                    if (scrollingUp && e.boundingClientRect.top < (window.innerHeight || vh) / 2) {
                         el.style.transition = 'none';
                         el.classList.add('rv-from-top');
                         void el.offsetHeight;
