@@ -76,12 +76,41 @@
         document.title = 'ラクルマ｜' + FRAME[m[1]];
         document.body.style.cssText = 'margin:0;padding:0;display:block;min-height:0;background:#fff';
         var fr = document.createElement('iframe');
-        fr.src = dest; fr.title = FRAME[m[1]];
+        fr.title = FRAME[m[1]];
         fr.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;display:block';
-        document.body.innerHTML = ''; document.body.appendChild(fr);
+        // 読み込み中の表示（予約管理GASは3回に1回ほど30秒以上止まる・2026-12-10実測。白い画面のままにしない）
+        var ld = document.createElement('div');
+        ld.style.cssText = 'position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#F7FAFC;'
+          + 'font-family:"Hiragino Sans","Noto Sans JP",sans-serif;font-size:15px;color:#4A5568;text-align:center;line-height:1.8;z-index:2';
+        ld.textContent = '読み込み中…';
+        document.body.innerHTML = ''; document.body.appendChild(fr); document.body.appendChild(ld);
+        var tries = 0, tm = null;
+        var load = function () {
+          tries++;
+          clearTimeout(tm);
+          fr.src = dest;
+          // 見るだけの画面なので、15秒（ふだんは6〜7秒）たっても開かなければ同じURLで読み直す（5分券は期限内なら何度でも使える）
+          tm = setTimeout(function () {
+            if (tries < 3) { ld.innerHTML = '時間がかかっています。<br>読み直しています…'; load(); }
+            else { ld.innerHTML = '開けませんでした。<br><a href="" onclick="location.reload();return false;" style="display:inline-block;margin-top:12px;background:#1B4F8A;color:#fff;font-weight:700;text-decoration:none;padding:12px 20px;border-radius:12px">もう一度</a>'; }
+          }, 15000);
+        };
+        fr.addEventListener('load', function () { clearTimeout(tm); if (ld.parentNode) ld.parentNode.removeChild(ld); });
+        load();
         return;
       }
+      msg.textContent = '開いています…';
       window.location.replace(dest);
+      // 見るだけのページは、15秒たっても切り替わらなければ同じURLで読み直す（最大2回）。
+      // 送信・削除などの行き先は読み直さない（1回目が実は動いていて、2回送ることになるため）
+      if (VIEW[dest0]) {
+        var rt = 0;
+        var again = setInterval(function () {
+          if (++rt > 2) { clearInterval(again); msg.innerHTML = '時間がかかっています。<br>開かないときは、このページを開き直してください。'; return; }
+          msg.innerHTML = '時間がかかっています。<br>読み直しています…';
+          window.location.replace(dest);
+        }, 15000);
+      }
     });
   }).catch(function () { msg.innerHTML = '<span class="err">通信できませんでした</span>'; act.innerHTML = '<a class="btn" href="" onclick="location.reload();return false;">もう一度</a>'; });
 })();
