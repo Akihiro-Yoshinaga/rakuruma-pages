@@ -2250,6 +2250,8 @@ function loadCurama(silent) {
 var IS_MAC = /Macintosh/.test(navigator.userAgent || '') && !(navigator.maxTouchPoints > 1);
 function curamaStatusHtml() {
   var st = CSTATUS || {};
+  // 2026-12-11 くらマFAQ 2.2 に合わせて、くらマの自動取り込みは止めている。新着はくらマのアプリで見て、下の箱に貼って下書きを作る
+  if (st.error && st.error.indexOf('停止中') !== -1) return '<div class="cstat">くらマの自動取り込みは止めています（くらマの規約に合わせて）。新着はくらマのアプリで確認し、下の箱にやりとりを貼って下書きを作ってください。送るのはくらマのアプリからです。</div>';
   if (!st.lastOkAt) return '<div class="cstat bad">くらマをまだ読めていません</div>';
   var age = Math.round((Date.now() - st.lastOkAt) / 60000);
   var hm = new Date(st.lastOkAt).toTimeString().slice(0, 5);
@@ -2264,10 +2266,80 @@ function curamaStatusHtml() {
   }
   return html;
 }
+// ---- 貼り付けの下書き・吉永さんに回す（2026-12-11）----
+// くらマのアプリからコピーしたやりとりを貼る → 料金マスター・見本・返信の決まりでAIが下書き → 直してコピー → くらマのアプリで送る。
+// 判断が要る件は「回す」で2人ルームへ（貼った文の最後の部分・聞きたいこと・いまの下書きつき）。箱は一度作って使い回す（一覧の描き直しで入力が消えないように）
+var CPASTE_EL = null;
+function cpasteBox() {
+  if (CPASTE_EL) return CPASTE_EL;
+  var d = document.createElement('div'); d.id = 'cpaste';
+  d.style.cssText = 'margin:10px;padding:12px;border:2px solid #003B8B;border-radius:10px;background:#fff';
+  var inp = 'width:100%;box-sizing:border-box;padding:8px;border:1px solid #CBD5E0;border-radius:6px;font-size:15px;margin-top:4px';
+  var btn = 'padding:10px 14px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;border:none';
+  d.innerHTML = '<div style="font-weight:700;font-size:16px;color:#003B8B">📋 くらマのやりとりを貼って下書き</div>'
+    + '<div style="font-size:13px;color:#4A5568;margin-top:4px">くらマのアプリでお客様のメッセージをコピーして貼ります（前のやりとりも一緒に貼ると正確になります）</div>'
+    + '<textarea id="cpText" rows="6" style="' + inp + '" placeholder="ここにくらマのやりとりを貼る"></textarea>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap">'
+    + '<input id="cpName" style="' + inp + ';flex:1 1 140px" placeholder="お名前（名字だけ・任意）">'
+    + '<input id="cpSvc" style="' + inp + ';flex:2 1 200px" placeholder="サービス（例：ドラレコ国産・任意）"></div>'
+    + '<div style="margin-top:6px;font-size:14px"><label><input type="checkbox" id="cpFirst"> この方への最初の返信（名乗りを入れる）</label>　<label><input type="checkbox" id="cpBooked"> 予約済み</label></div>'
+    + '<input id="cpIntent" style="' + inp + '" placeholder="どう返したいか（任意・例：12/14の午前で提案）">'
+    + '<div style="margin-top:8px"><button type="button" id="cpGen" style="' + btn + ';background:#003B8B;color:#fff">AIで下書き</button></div>'
+    + '<div id="cpWarn" style="display:none;margin-top:8px;padding:8px;background:#FFF5F5;color:#C53030;border-radius:6px;font-size:14px"></div>'
+    + '<textarea id="cpOut" rows="8" style="' + inp + ';display:none" placeholder="下書き（直してからコピー）"></textarea>'
+    + '<div id="cpOutBtns" style="display:none;margin-top:8px;gap:8px;flex-wrap:wrap"><button type="button" id="cpCopy" style="' + btn + ';background:#2F855A;color:#fff">コピーする</button>'
+    + '<button type="button" id="cpClear" style="' + btn + ';background:#EDF2F7;color:#2D3748">次の件へ（全部消す）</button></div>'
+    + '<div style="margin-top:12px;padding-top:10px;border-top:1px dashed #CBD5E0">'
+    + '<div style="font-weight:700;font-size:14px">🔁 判断が要るとき（適合・料金表にない金額・不具合など）</div>'
+    + '<input id="cpQ" style="' + inp + '" placeholder="聞きたいこと（例：N-BOX JF3に前後ドラレコは付く？）">'
+    + '<div style="margin-top:8px"><button type="button" id="cpAsk" style="' + btn + ';background:#DD6B20;color:#fff">吉永さんに回す</button></div>'
+    + '<div style="font-size:12px;color:#718096;margin-top:4px">貼ったやりとりの最後の部分・聞きたいこと・いまの下書きが、Chatworkの2人のルームに届きます</div></div>';
+  CPASTE_EL = d;
+  function v(id) { return document.getElementById(id); }
+  d.querySelector('#cpGen').onclick = function() {
+    var b = this, text = v('cpText').value.trim();
+    if (!text) { alert('くらマのやりとりを貼ってください'); return; }
+    b.disabled = true; b.textContent = '作成中…';
+    api({ op: 'curamaPasteDraft', text: text, name: v('cpName').value.trim(), service: v('cpSvc').value.trim(), intent: v('cpIntent').value.trim(), first: v('cpFirst').checked ? 1 : 0, booked: v('cpBooked').checked ? 1 : 0 }).then(function(r) {
+      b.disabled = false; b.textContent = 'AIで下書き';
+      if (!r || !r.ok) { alert('下書きを作れませんでした: ' + ((r && r.error) || '')); return; }
+      var o = v('cpOut'); o.value = r.text; o.style.display = 'block'; v('cpOutBtns').style.display = 'flex';
+      var w = v('cpWarn'), notes = (r.warnings || []).slice();
+      if (notes.length) { w.innerHTML = '⚠ ' + notes.map(esc).join('<br>⚠ '); w.style.display = 'block'; } else w.style.display = 'none';
+      toast('下書きを入れました（' + (r.as || '') + 'の名前）。直してからコピーしてください');
+    }).catch(function(e) { b.disabled = false; b.textContent = 'AIで下書き'; alert('通信エラー: ' + ((e && e.message) || e)); });
+  };
+  d.querySelector('#cpCopy').onclick = function() {
+    var o = v('cpOut'), txt = o.value;
+    if (!txt.trim()) return;
+    var done = function() { toast('コピーしました。くらマのアプリで貼り付けて送ってください'); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function() { o.select(); try { document.execCommand('copy'); } catch (e) {} done(); });
+    else { o.select(); try { document.execCommand('copy'); } catch (e) {} done(); }
+  };
+  d.querySelector('#cpClear').onclick = function() {
+    if (!confirm('貼った文と下書きを全部消して、次の件に進みますか？')) return;
+    ['cpText', 'cpName', 'cpSvc', 'cpIntent', 'cpOut', 'cpQ'].forEach(function(id) { v(id).value = ''; });
+    v('cpFirst').checked = false; v('cpBooked').checked = false;
+    v('cpOut').style.display = 'none'; v('cpOutBtns').style.display = 'none'; v('cpWarn').style.display = 'none';
+  };
+  d.querySelector('#cpAsk').onclick = function() {
+    var b = this, q = v('cpQ').value.trim(), text = v('cpText').value.trim();
+    if (!q && !text) { alert('聞きたいことを書くか、やりとりを貼ってください'); return; }
+    if (!confirm('Chatworkの2人のルームで回します。よろしいですか？\n\n' + (q || '（聞きたいことなし）'))) return;
+    b.disabled = true; b.textContent = '送信中…';
+    api({ op: 'assignPasteAsk', question: q, text: text, draft: v('cpOut').value.trim(), name: v('cpName').value.trim(), service: v('cpSvc').value.trim() }).then(function(r) {
+      b.disabled = false; b.textContent = '吉永さんに回す';
+      if (r && r.ok) { toast((r.to || '') + 'さんに回しました。Chatworkで答えを待ってください'); v('cpQ').value = ''; return; }
+      alert('回せませんでした: ' + ((r && r.error) || ''));
+    }).catch(function(e) { b.disabled = false; b.textContent = '吉永さんに回す'; alert('通信エラーで、届いたか分かりません。Chatworkを確かめてください'); });
+  };
+  return d;
+}
+function cpasteMount(rows) { var st = rows.querySelector('.cstat'); var box = cpasteBox(); if (st && st.nextSibling) rows.insertBefore(box, st.nextSibling); else rows.insertBefore(box, rows.firstChild); }
 function renderCurama() {
   var rows = document.getElementById('rows');
   curamaBadge();
-  if (!CITEMS) { rows.innerHTML = curamaStatusHtml() + '<div class="empty">読み込み中…</div>'; return; }
+  if (!CITEMS) { rows.innerHTML = curamaStatusHtml() + '<div class="empty">読み込み中…</div>'; cpasteMount(rows); return; }
   var need = CITEMS.filter(function(x) { return x.needsReply; }).length;
   document.getElementById('cnt').textContent = 'くらマ未対応 ' + need + '件';
   ownbarUpdate();
@@ -2289,6 +2361,7 @@ function renderCurama() {
       + '<div class="m">' + (it.lastDir === '送信' ? '↩ ' : '') + esc(stickerLabel(it.lastText)) + '</div>' + tags + badge + '</div></div></div>';
   }).join('');
   Array.prototype.forEach.call(rows.querySelectorAll('.row[data-ci]'), function(el) { el.onclick = function() { openCurama(CITEMS[parseInt(el.getAttribute('data-ci'), 10)]); }; });
+  cpasteMount(rows);
 }
 function openCurama(it, refresh) {
   if (!refresh) showPriceHist(null); // 別の件の帯を残さない
