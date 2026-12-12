@@ -2391,7 +2391,7 @@ function cpasteBox() {
   };
   return d;
 }
-function cpasteMount(rows) { var st = rows.querySelector('.cstat'); var box = cpasteBox(); if (st && st.nextSibling) rows.insertBefore(box, st.nextSibling); else rows.insertBefore(box, rows.firstChild); }
+function cpasteMount(rows) { var st = rows.querySelector('.cstat'); var box = cpasteBox(); if (st && st.nextSibling) rows.insertBefore(box, st.nextSibling); else if (st) rows.appendChild(box); else rows.insertBefore(box, rows.firstChild); }
 function renderCurama() {
   var rows = document.getElementById('rows');
   curamaBadge();
