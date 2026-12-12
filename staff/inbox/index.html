@@ -505,7 +505,7 @@ function ownerTag(it) { return workTag(it) + ownerTag0(it); }
 function ownerTag0(it) { if (it && !it.owner && it.repliedBy) return '<span class="tag t-own-done">✅ ' + esc(it.repliedBy) + 'さん返信済み</span>'; if (!it || !it.owner) return ''; return '<span class="tag ' + (it.owner === '吉永' ? 't-own-y' : 't-own-h') + '">' + (it.ownerInstr ? '📝 ' : it.ownerBy ? '↩ ' : '') + esc(it.owner) + 'さんの番</span>'; }
 function ownbarUpdate() {
   var bar = document.getElementById('ownbar'); if (!bar) return;
-  var show = !!ME && (TAB === 'biz' || TAB === 'dead' || TAB === 'curama') && !normQ(document.getElementById('search').value);
+  var show = !!ME && (TAB === 'biz' || TAB === 'dead') && !normQ(document.getElementById('search').value);
   bar.style.display = show ? 'flex' : 'none'; if (!show) return;
   Array.prototype.forEach.call(bar.querySelectorAll('span[data-f]'), function(el) { el.classList.toggle('on', el.getAttribute('data-f') === OWN_FILTER); });
   var src = TAB === 'biz' ? bizOnly() : TAB === 'dead' ? deadOnly() : (CITEMS || []);
@@ -1977,7 +1977,7 @@ window.addEventListener('popstate', function() {
 document.getElementById('tCust').onclick = function(e) { e.preventDefault(); if (CUR && CUR.customer && CUR.customer.row) openStaffPage('?action=customerDetail&row=' + CUR.customer.row); return false; };
 document.getElementById('reload').onclick = function(e) { e.preventDefault(); manualReload(); };
 Array.prototype.forEach.call(document.querySelectorAll('.tabs div'), function(el) {
-  el.onclick = function() { Array.prototype.forEach.call(document.querySelectorAll('.tabs div'), function(x){ x.classList.remove('on'); }); el.classList.add('on'); TAB = el.getAttribute('data-tab'); var sq = document.getElementById('search'); if (sq.value) { sq.value = ''; } /* 検索中にタブを押したら検索を解除して切り替える（2026-09-15 吉永さん指摘「工場を押しても開かない」） */ renderList(); ownbarUpdate(); if ((TAB === 'biz' || TAB === 'dead') && BIZ === null) loadBiz(false); };
+  el.onclick = function() { Array.prototype.forEach.call(document.querySelectorAll('.tabs div'), function(x){ x.classList.remove('on'); }); el.classList.add('on'); TAB = el.getAttribute('data-tab'); var sq = document.getElementById('search'); if (sq.value) { sq.value = ''; } /* 検索中にタブを押したら検索を解除して切り替える（2026-09-15 吉永さん指摘「工場を押しても開かない」） */ var srw = document.querySelector('.srch'); if (srw) srw.style.display = TAB === 'curama' ? 'none' : ''; /* 2026-12-12 くらマのタブは貼って下書きだけ（お客様の一覧・検索は出さない） */ renderList(); ownbarUpdate(); if ((TAB === 'biz' || TAB === 'dead') && BIZ === null) loadBiz(false); };
 });
 document.getElementById('search').addEventListener('input', function() { if (this.value.trim() && BIZ === null) loadBiz(false); renderList(); });
 document.getElementById('searchClear').onclick = function() { var i = document.getElementById('search'); i.value = ''; renderList(); i.focus(); };
@@ -2209,6 +2209,7 @@ document.getElementById('rvReload').onclick = function(e) { e.preventDefault(); 
 var renderCuramaBase_ = renderCurama;
 renderCurama = function() {
   renderCuramaBase_.apply(this, arguments);
+  return; // 2026-12-11 口コミ返信はやめた・12/12 入口も消す（吉永さん）
   var rows = document.getElementById('rows'); if (!rows || rows.querySelector('.rv-open')) return;
   var n = RV ? (RV.unreplied || []).length : 0;
   var d = document.createElement('div'); d.className = 'rv-open'; d.innerHTML = '⭐ 口コミ返信の状況' + (n ? '<span class="tabbadge">' + n + '</span>' : '') + '<span class="rv-arr">›</span>'; d.onclick = openReviews;
@@ -2395,8 +2396,10 @@ function renderCurama() {
   var rows = document.getElementById('rows');
   curamaBadge();
   if (!CITEMS) { rows.innerHTML = curamaStatusHtml() + '<div class="empty">読み込み中…</div>'; cpasteMount(rows); return; }
+  // 2026-12-12 吉永さん：くらマの自動取り込みを止めたので、お客様の一覧・検索・口コミ返信の状況は出さない。状況の一行と貼り付け欄だけ
+  document.getElementById('cnt').textContent = '';
+  rows.innerHTML = curamaStatusHtml(); cpasteMount(rows); return;
   var need = CITEMS.filter(function(x) { return x.needsReply; }).length;
-  document.getElementById('cnt').textContent = 'くらマ未対応 ' + need + '件';
   ownbarUpdate();
   var shown = ownFilterOn() ? CITEMS.filter(function(x) { return x.owner === ME; }) : CITEMS;
   rows.innerHTML = curamaStatusHtml() + (shown.length ? '' : '<div class="empty">' + (ownFilterOn() ? 'あなたの番の件はありません 🎉<br><span style="font-size:12px">他の件は上の「全部」で見られます</span>' : 'まだ件がありません') + '</div>') + CITEMS.map(function(it, i) {
