@@ -2278,6 +2278,7 @@ function cpasteBox() {
   var btn = 'padding:10px 14px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;border:none';
   d.innerHTML = '<div style="font-weight:700;font-size:16px;color:#003B8B">📋 くらマのやりとりを貼って下書き</div>'
     + '<div style="font-size:13px;color:#4A5568;margin-top:4px">くらマのアプリでお客様のメッセージをコピーして貼ります（前のやりとりも一緒に貼ると正確になります）</div>'
+    + '<div style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><label style="' + btn + ';background:#4A5568;color:#fff;display:inline-block"><input type="file" id="cpShot" accept="image/*" multiple style="display:none">📷 スクショを選んで読み取る</label><span id="cpShotSt" style="font-size:13px;color:#4A5568">コピーの代わりに、やりとりのスクショ（何枚でも）を選べます。画像は保存しません</span></div>'
     + '<textarea id="cpText" rows="6" style="' + inp + '" placeholder="ここにくらマのやりとりを貼る"></textarea>'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap">'
     + '<input id="cpName" style="' + inp + ';flex:1 1 140px" placeholder="お名前（名字だけ・任意）">'
@@ -2289,6 +2290,10 @@ function cpasteBox() {
     + '<textarea id="cpOut" rows="8" style="' + inp + ';display:none" placeholder="下書き（直してからコピー）"></textarea>'
     + '<div id="cpOutBtns" style="display:none;margin-top:8px;gap:8px;flex-wrap:wrap"><button type="button" id="cpCopy" style="' + btn + ';background:#2F855A;color:#fff">コピーする</button>'
     + '<button type="button" id="cpClear" style="' + btn + ';background:#EDF2F7;color:#2D3748">次の件へ（全部消す）</button></div>'
+    + '<div style="margin-top:12px;padding-top:10px;border-top:1px dashed #CBD5E0">'
+    + '<div style="font-weight:700;font-size:14px">📅 くらマで予約を確定したら</div>'
+    + '<div style="font-size:12px;color:#718096;margin-top:2px">くらマの予約詳細の画面（名前・住所・電話・日時が出ている画面）もスクショして読み取ってから押すと、全部入った状態で予約登録が開きます。中身を確かめてから登録してください</div>'
+    + '<div style="margin-top:8px"><button type="button" id="cpBook" style="' + btn + ';background:#2B6CB0;color:#fff">予約登録を開く（入力済み）</button></div></div>'
     + '<div style="margin-top:12px;padding-top:10px;border-top:1px dashed #CBD5E0">'
     + '<div style="font-weight:700;font-size:14px">🔁 判断が要るとき（適合・料金表にない金額・不具合など）</div>'
     + '<input id="cpQ" style="' + inp + '" placeholder="聞きたいこと（例：N-BOX JF3に前後ドラレコは付く？）">'
@@ -2308,6 +2313,56 @@ function cpasteBox() {
       if (notes.length) { w.innerHTML = '⚠ ' + notes.map(esc).join('<br>⚠ '); w.style.display = 'block'; } else w.style.display = 'none';
       toast('下書きを入れました（' + (r.as || '') + 'の名前）。直してからコピーしてください');
     }).catch(function(e) { b.disabled = false; b.textContent = 'AIで下書き'; alert('通信エラー: ' + ((e && e.message) || e)); });
+  };
+  // スクショの読み取り（2026-12-12）：選んだ画像を縮小して中継へ。読み取った文を貼り付け欄の後ろに足す（画像は保存しない）
+  d.querySelector('#cpShot').onchange = function() {
+    var files = Array.prototype.slice.call(this.files || []); this.value = '';
+    if (!files.length) return;
+    if (files.length > 8) { alert('一度に読めるのは8枚までです。古いほうから8枚にします'); files = files.slice(0, 8); }
+    var st = v('cpShotSt'), lbl = this.parentNode;
+    function shrink(f) {
+      return new Promise(function(resolve, reject) {
+        var img = new Image(); var url = URL.createObjectURL(f);
+        img.onload = function() {
+          URL.revokeObjectURL(url);
+          var max = 2000, w = img.width, h = img.height, sc = Math.min(1, max / Math.max(w, h));
+          var c = document.createElement('canvas'); c.width = Math.round(w * sc); c.height = Math.round(h * sc);
+          c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+          resolve({ base64: c.toDataURL('image/jpeg', 0.82).split(',')[1], mimeType: 'image/jpeg' });
+        };
+        img.onerror = function() { URL.revokeObjectURL(url); reject(new Error('画像を読めませんでした: ' + f.name)); };
+        img.src = url;
+      });
+    }
+    lbl.style.pointerEvents = 'none'; lbl.style.opacity = '0.6'; st.textContent = files.length + '枚を読み取り中…（20〜40秒）';
+    var done = function() { lbl.style.pointerEvents = ''; lbl.style.opacity = ''; };
+    Promise.all(files.map(shrink)).then(function(images) {
+      return api({ op: 'curamaShotRead', images: images });
+    }).then(function(r) {
+      done();
+      if (!r || !r.ok) { st.textContent = ''; alert('読み取れませんでした: ' + ((r && r.error) || '')); return; }
+      var t = v('cpText'); t.value = (t.value.trim() ? t.value.trim() + '\n\n' : '') + r.text;
+      st.textContent = '読み取りました。読み間違いが無いか見てから「AIで下書き」を押してください';
+      toast('スクショを読み取りました');
+    }).catch(function(e) { done(); st.textContent = ''; alert('読み取れませんでした: ' + ((e && e.message) || e)); });
+  };
+  // 予約登録を入力済みで開く（2026-12-12）：やりとり・予約詳細から項目を抜き出し、予約登録ページ（くらしのマーケット経路）へ。登録ボタンは向こうで人が押す
+  d.querySelector('#cpBook').onclick = function() {
+    var b = this, text = v('cpText').value.trim();
+    if (!text) { alert('先にやりとりを貼るか、スクショを読み取ってください'); return; }
+    var w = window.open('about:blank', '_blank'); // 待ってから開くとスマホで止められるので先に開いておく
+    b.disabled = true; b.textContent = '読み取り中…';
+    var reset = function() { b.disabled = false; b.textContent = '予約登録を開く（入力済み）'; };
+    api({ op: 'curamaPasteBooking', text: text }).then(function(r) {
+      if (!r || !r.ok || !r.prefill) { reset(); if (w) w.close(); alert('読み取れませんでした: ' + ((r && r.error) || '')); return; }
+      var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(r.prefill)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      return StaffTicket.linkTicket().then(function(t) {
+        reset();
+        if (t && t.ok && t.ticket) { var u = MAIN_GAS_URL + '?action=upload&prefill=' + b64 + '&token=' + encodeURIComponent(t.ticket); if (w) w.location.href = u; else window.location.href = u; return; }
+        if (w) w.close();
+        if (t && t.relogin) { alert('ログインの有効期限が切れました。ログインし直してください'); StaffTicket.clear(); window.location.replace('/staff/'); } else alert((t && t.error) || '開けませんでした');
+      });
+    }).catch(function(e) { reset(); if (w) w.close(); alert('通信エラー: ' + ((e && e.message) || e)); });
   };
   d.querySelector('#cpCopy').onclick = function() {
     var o = v('cpOut'), txt = o.value;
