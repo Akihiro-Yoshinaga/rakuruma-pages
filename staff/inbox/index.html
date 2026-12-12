@@ -2278,12 +2278,12 @@ function cpasteBox() {
   var inp = 'width:100%;box-sizing:border-box;padding:8px;border:1px solid #CBD5E0;border-radius:6px;font-size:15px;margin-top:4px';
   var btn = 'padding:10px 14px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;border:none';
   d.innerHTML = '<div style="font-weight:700;font-size:16px;color:#003B8B">📋 くらマのやりとりを貼って下書き</div>'
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">'
+    + '<input id="cpName" style="' + inp + ';flex:1 1 140px" placeholder="お名前（名字だけ・任意）">'
+    + '<input id="cpSvc" style="' + inp + ';flex:2 1 200px" placeholder="サービス（例：ドラレコ国産・任意）"></div>'
     + '<div style="font-size:13px;color:#4A5568;margin-top:4px">くらマのアプリでお客様のメッセージをコピーして貼ります（前のやりとりも一緒に貼ると正確になります）</div>'
     + '<div style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><label style="' + btn + ';background:#4A5568;color:#fff;display:inline-block"><input type="file" id="cpShot" accept="image/*" multiple style="display:none">📷 スクショを選んで読み取る</label><span id="cpShotSt" style="font-size:13px;color:#4A5568">コピーの代わりに、やりとりのスクショ（何枚でも）を選べます。画像は保存しません</span></div>'
     + '<textarea id="cpText" rows="6" style="' + inp + '" placeholder="ここにくらマのやりとりを貼る"></textarea>'
-    + '<div style="display:flex;gap:8px;flex-wrap:wrap">'
-    + '<input id="cpName" style="' + inp + ';flex:1 1 140px" placeholder="お名前（名字だけ・任意）">'
-    + '<input id="cpSvc" style="' + inp + ';flex:2 1 200px" placeholder="サービス（例：ドラレコ国産・任意）"></div>'
     + '<div style="margin-top:6px;font-size:14px"><label><input type="checkbox" id="cpFirst"> この方への最初の返信（名乗りを入れる）</label>　<label><input type="checkbox" id="cpBooked"> 予約済み</label></div>'
     + '<input id="cpIntent" style="' + inp + '" placeholder="どう返したいか（任意・例：12/14の午前で提案）">'
     + '<div style="margin-top:8px"><button type="button" id="cpGen" style="' + btn + ';background:#003B8B;color:#fff">AIで下書き</button></div>'
@@ -2343,6 +2343,7 @@ function cpasteBox() {
       done();
       if (!r || !r.ok) { st.textContent = ''; alert('読み取れませんでした: ' + ((r && r.error) || '')); return; }
       var t = v('cpText'); t.value = (t.value.trim() ? t.value.trim() + '\n\n' : '') + r.text;
+      var nm = (r.text.match(/^お客様名：\s*(.+)$/m) || [])[1]; if (nm && !v('cpName').value.trim()) v('cpName').value = nm.replace(/\s*(様|さん)\s*$/, '').trim();
       st.textContent = '読み取りました。読み間違いが無いか見てから「AIで下書き」を押してください';
       toast('スクショを読み取りました');
     }).catch(function(e) { done(); st.textContent = ''; alert('読み取れませんでした: ' + ((e && e.message) || e)); });
