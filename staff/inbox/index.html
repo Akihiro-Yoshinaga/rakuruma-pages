@@ -2282,7 +2282,7 @@ function cpasteBox() {
     + '<input id="cpName" style="' + inp + ';flex:1 1 140px" placeholder="お名前（名字だけ・任意）">'
     + '<input id="cpSvc" style="' + inp + ';flex:2 1 200px" placeholder="サービス（例：ドラレコ国産・任意）"></div>'
     + '<div style="font-size:13px;color:#4A5568;margin-top:4px">くらマのアプリでお客様のメッセージをコピーして貼ります（前のやりとりも一緒に貼ると正確になります）</div>'
-    + '<div style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><label style="' + btn + ';background:#4A5568;color:#fff;display:inline-block"><input type="file" id="cpShot" accept="image/*" multiple style="display:none">📷 スクショを選んで読み取る</label><span id="cpShotSt" style="font-size:13px;color:#4A5568">コピーの代わりに、やりとりのスクショ（何枚でも）を選べます。画像は保存しません</span></div>'
+    + '<div style="margin-top:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><label style="' + btn + ';background:#4A5568;color:#fff;display:inline-block"><input type="file" id="cpShot" accept="image/*" multiple style="display:none">📷 スクショから下書きを作る</label><span id="cpShotSt" style="font-size:13px;color:#4A5568">やりとりのスクショ（何枚でも）を選ぶと、読み取って下書きまで作ります。画像は保存しません</span></div>'
     + '<textarea id="cpText" rows="6" style="' + inp + '" placeholder="ここにくらマのやりとりを貼る"></textarea>'
     + '<div style="margin-top:6px;font-size:14px"><label><input type="checkbox" id="cpFirst"> この方への最初の返信（名乗りを入れる）</label>　<label><input type="checkbox" id="cpBooked"> 予約済み</label></div>'
     + '<input id="cpIntent" style="' + inp + '" placeholder="どう返したいか（任意・例：12/14の午前で提案）">'
@@ -2313,6 +2313,7 @@ function cpasteBox() {
       var w = v('cpWarn'), notes = (r.warnings || []).slice();
       if (notes.length) { w.innerHTML = '⚠ ' + notes.map(esc).join('<br>⚠ '); w.style.display = 'block'; } else w.style.display = 'none';
       toast('下書きを入れました（' + (r.as || '') + 'の名前）。直してからコピーしてください');
+      var sst = v('cpShotSt'); if (sst && /続けて下書き/.test(sst.textContent)) sst.textContent = '読み取りと下書きができました。上の読み取った文に読み間違いが無いかも見てください';
     }).catch(function(e) { b.disabled = false; b.textContent = 'AIで下書き'; alert('通信エラー: ' + ((e && e.message) || e)); });
   };
   // スクショの読み取り（2026-12-12）：選んだ画像を縮小して中継へ。読み取った文を貼り付け欄の後ろに足す（画像は保存しない）
@@ -2344,8 +2345,9 @@ function cpasteBox() {
       if (!r || !r.ok) { st.textContent = ''; alert('読み取れませんでした: ' + ((r && r.error) || '')); return; }
       var t = v('cpText'); t.value = (t.value.trim() ? t.value.trim() + '\n\n' : '') + r.text;
       var nm = (r.text.match(/^お客様名：\s*(.+)$/m) || [])[1]; if (nm && !v('cpName').value.trim()) v('cpName').value = nm.replace(/\s*(様|さん)\s*$/, '').trim();
-      st.textContent = '読み取りました。読み間違いが無いか見てから「AIで下書き」を押してください';
-      toast('スクショを読み取りました');
+      // 2026-12-12 吉永さん「一気にやっていい」：読み取ったらそのまま下書きまで作る（読み取った文は欄に残るので見比べられる）
+      st.textContent = '読み取りました。続けて下書きを作っています…';
+      v('cpGen').click();
     }).catch(function(e) { done(); st.textContent = ''; alert('読み取れませんでした: ' + ((e && e.message) || e)); });
   };
   // 予約登録を入力済みで開く（2026-12-12）：やりとり・予約詳細から項目を抜き出し、予約登録ページ（くらしのマーケット経路）へ。登録ボタンは向こうで人が押す
