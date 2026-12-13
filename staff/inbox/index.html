@@ -2287,7 +2287,7 @@ function cpasteBox() {
     + '<div id="cpShotSt" style="font-size:13px;color:#4A5568;margin-top:2px"></div>'
     + '<div style="margin-top:6px;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 16px"><label style="white-space:nowrap"><input type="checkbox" id="cpFirst"> 最初の返信（名乗りを入れる）</label><label style="white-space:nowrap"><input type="checkbox" id="cpBooked"> 予約済み</label></div>'
     + '<input id="cpIntent" style="' + inp + '" placeholder="どう返したいか（例：14日午前で提案）">'
-    + '<div style="margin-top:8px"><button type="button" id="cpGen" style="' + btn + ';background:#003B8B;color:#fff">AIで下書き</button></div>'
+    + '<div style="margin-top:8px"><button type="button" id="cpGen" style="' + btn + ';background:#003B8B;color:#fff">下書きを作り直す</button></div>'
     + '<div id="cpWarn" style="display:none;margin-top:8px;padding:8px;background:#FFF5F5;color:#C53030;border-radius:6px;font-size:14px"></div>'
     + '<textarea id="cpOut" rows="8" style="' + inp + ';display:none" placeholder="下書き（直してからコピー）"></textarea>'
     + '<div id="cpOutBtns" style="display:none;margin-top:8px;gap:8px;flex-wrap:wrap"><button type="button" id="cpCopy" style="' + btn + ';background:#2F855A;color:#fff">コピーする</button>'
@@ -2308,14 +2308,14 @@ function cpasteBox() {
     if (!text) { alert('くらマのやりとりを貼ってください'); return; }
     b.disabled = true; b.textContent = '作成中…';
     api({ op: 'curamaPasteDraft', text: text, name: v('cpName').value.trim(), service: v('cpSvc').value.trim(), intent: v('cpIntent').value.trim(), first: v('cpFirst').checked ? 1 : 0, booked: v('cpBooked').checked ? 1 : 0 }).then(function(r) {
-      b.disabled = false; b.textContent = 'AIで下書き';
+      b.disabled = false; b.textContent = '下書きを作り直す';
       if (!r || !r.ok) { alert('下書きを作れませんでした: ' + ((r && r.error) || '')); return; }
       var o = v('cpOut'); o.value = r.text; o.style.display = 'block'; v('cpOutBtns').style.display = 'flex';
       var w = v('cpWarn'), notes = (r.warnings || []).slice();
       if (notes.length) { w.innerHTML = '⚠ ' + notes.map(esc).join('<br>⚠ '); w.style.display = 'block'; } else w.style.display = 'none';
       toast('下書きを入れました（' + (r.as || '') + 'の名前）。直してからコピーしてください');
       var sst = v('cpShotSt'); if (sst && /続けて下書き/.test(sst.textContent)) sst.textContent = '読み取りと下書きができました。上の読み取った文に読み間違いが無いかも見てください';
-    }).catch(function(e) { b.disabled = false; b.textContent = 'AIで下書き'; alert('通信エラー: ' + ((e && e.message) || e)); });
+    }).catch(function(e) { b.disabled = false; b.textContent = '下書きを作り直す'; alert('通信エラー: ' + ((e && e.message) || e)); });
   };
   // スクショの読み取り（2026-12-12）：選んだ画像を縮小して中継へ。読み取った文を貼り付け欄の後ろに足す（画像は保存しない）
   d.querySelector('#cpShot').onchange = function() {
