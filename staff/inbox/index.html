@@ -2252,7 +2252,7 @@ var IS_MAC = /Macintosh/.test(navigator.userAgent || '') && !(navigator.maxTouch
 function curamaStatusHtml() {
   var st = CSTATUS || {};
   // 2026-12-11 くらマFAQ 2.2 に合わせて、くらマの自動取り込みは止めている。新着はくらマのアプリで見て、下の箱に貼って下書きを作る
-  if (st.error && st.error.indexOf('停止中') !== -1) return '<div class="cstat">くらマの自動取り込みは止めています（くらマの規約に合わせて）。新着はくらマのアプリで確認し、下の箱にやりとりを貼って下書きを作ってください。送るのはくらマのアプリからです。</div>';
+  if (st.error && st.error.indexOf('停止中') !== -1) return '<div class="cstat">くらマの自動取り込みは止めています（くらマの規約に合わせて）。新着はくらマのアプリで確認し、やりとりをスクショして下の「スクショで入れる」から入れてください。送るのはくらマのアプリからです。</div>';
   if (!st.lastOkAt) return '<div class="cstat bad">くらマをまだ読めていません</div>';
   var age = Math.round((Date.now() - st.lastOkAt) / 60000);
   var hm = new Date(st.lastOkAt).toTimeString().slice(0, 5);
@@ -2277,17 +2277,17 @@ function cpasteBox() {
   d.style.cssText = 'margin:10px;padding:12px;border:2px solid #003B8B;border-radius:10px;background:#fff';
   var inp = 'width:100%;box-sizing:border-box;padding:8px;border:1px solid #CBD5E0;border-radius:6px;font-size:15px;margin-top:4px';
   var btn = 'padding:10px 14px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;border:none';
-  d.innerHTML = '<div style="font-weight:700;font-size:16px;color:#003B8B">📋 くらマのやりとりを貼って下書き</div>'
+  d.innerHTML = '<div style="font-weight:700;font-size:16px;color:#003B8B">📋 くらマの返信下書き</div>'
+    + '<label style="margin-top:8px;padding:12px 14px;border-radius:8px;font-size:16px;font-weight:700;cursor:pointer;background:#003B8B;color:#fff;display:block;text-align:center"><input type="file" id="cpShot" accept="image/*" multiple style="display:none">📷 スクショで入れる（何枚でも）</label>'
+    + '<div id="cpShotSt" style="font-size:13px;color:#4A5568;margin-top:4px"></div>'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">'
     + '<input id="cpName" style="' + inp + ';flex:1 1 140px" placeholder="お名前（名字）">'
     + '<input id="cpSvc" style="' + inp + ';flex:2 1 200px" placeholder="サービス（例：ドラレコ）"></div>'
-    + '<div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-weight:700;font-size:14px;color:#2D3748">やりとり</span>'
-    + '<label style="padding:6px 12px;border-radius:8px;font-size:14px;font-weight:700;cursor:pointer;border:1.5px solid #003B8B;color:#003B8B;background:#fff;display:inline-block"><input type="file" id="cpShot" accept="image/*" multiple style="display:none">📷 スクショで入れる</label></div>'
-    + '<textarea id="cpText" rows="6" style="' + inp + '" placeholder="くらマのやりとりを貼る。またはスクショで入れる（何枚でも・読み取ってそのまま下書きまで作ります）"></textarea>'
-    + '<div id="cpShotSt" style="font-size:13px;color:#4A5568;margin-top:2px"></div>'
+    + '<div style="margin-top:10px;font-weight:700;font-size:14px;color:#2D3748">やりとり</div>'
+    + '<textarea id="cpText" rows="6" style="' + inp + '" placeholder="スクショの読み取り結果がここに入ります（文章を貼ってもOK）"></textarea>'
     + '<div style="margin-top:6px;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 16px"><label style="white-space:nowrap"><input type="checkbox" id="cpFirst"> 最初の返信（名乗りを入れる）</label><label style="white-space:nowrap"><input type="checkbox" id="cpBooked"> 予約済み</label></div>'
     + '<input id="cpIntent" style="' + inp + '" placeholder="どう返したいか（例：14日午前で提案）">'
-    + '<div style="margin-top:8px"><button type="button" id="cpGen" style="' + btn + ';background:#003B8B;color:#fff">下書きを作り直す</button></div>'
+    + '<div style="margin-top:8px"><button type="button" id="cpGen" style="' + btn + ';background:#fff;color:#003B8B;border:1.5px solid #003B8B">下書きを作り直す</button></div>'
     + '<div id="cpWarn" style="display:none;margin-top:8px;padding:8px;background:#FFF5F5;color:#C53030;border-radius:6px;font-size:14px"></div>'
     + '<textarea id="cpOut" rows="8" style="' + inp + ';display:none" placeholder="下書き（直してからコピー）"></textarea>'
     + '<div id="cpOutBtns" style="display:none;margin-top:8px;gap:8px;flex-wrap:wrap"><button type="button" id="cpCopy" style="' + btn + ';background:#2F855A;color:#fff">コピーする</button>'
