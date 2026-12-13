@@ -2279,11 +2279,13 @@ function cpasteBox() {
   var btn = 'padding:10px 14px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;border:none';
   d.innerHTML = '<div style="font-weight:700;font-size:16px;color:#003B8B">📋 くらマの返信下書き</div>'
     + '<label style="margin-top:8px;padding:12px 14px;border-radius:8px;font-size:16px;font-weight:700;cursor:pointer;background:#003B8B;color:#fff;display:block;text-align:center"><input type="file" id="cpShot" accept="image/*" multiple style="display:none">📷 スクショで入れる（何枚でも）</label>'
-    + '<div id="cpShotSt" style="font-size:13px;color:#4A5568;margin-top:4px"></div>'
+    + '<div style="font-size:12px;color:#718096;margin-top:4px">やりとりが続いているお客様は、上にさかのぼって前の流れも数枚撮ってください（8枚まで）</div>'
+    + '<div id="cpShotSt" style="font-size:13px;color:#4A5568;margin-top:2px"></div>'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">'
     + '<input id="cpName" style="' + inp + ';flex:1 1 140px" placeholder="お名前（名字）">'
     + '<input id="cpSvc" style="' + inp + ';flex:2 1 200px" placeholder="サービス（例：ドラレコ）"></div>'
-    + '<div style="margin-top:10px;font-weight:700;font-size:14px;color:#2D3748">やりとり</div>'
+    + '<div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-weight:700;font-size:14px;color:#2D3748">やりとり</span>'
+    + '<button type="button" id="cpNew" style="padding:6px 12px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #A0AEC0;background:#EDF2F7;color:#2D3748">別のお客様（全部消す）</button></div>'
     + '<textarea id="cpText" rows="6" style="' + inp + '" placeholder="スクショの読み取り結果がここに入ります（文章を貼ってもOK）"></textarea>'
     + '<div style="margin-top:6px;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 16px"><label style="white-space:nowrap"><input type="checkbox" id="cpFirst"> 最初の返信（名乗りを入れる）</label><label style="white-space:nowrap"><input type="checkbox" id="cpBooked"> 予約済み</label></div>'
     + '<input id="cpIntent" style="' + inp + '" placeholder="どう返したいか（例：14日午前で提案）">'
@@ -2376,12 +2378,16 @@ function cpasteBox() {
     if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(done, function() { o.select(); try { document.execCommand('copy'); } catch (e) {} done(); });
     else { o.select(); try { document.execCommand('copy'); } catch (e) {} done(); }
   };
-  d.querySelector('#cpClear').onclick = function() {
-    if (!confirm('貼った文と下書きを全部消して、次の件に進みますか？')) return;
+  // 次の件へ・別のお客様（2026-12-13）：前の人の文が残ったままスクショを入れると後ろに足されて混ざるので、上にも同じボタンを置く
+  function cpClearAll() {
+    var has = ['cpText', 'cpName', 'cpSvc', 'cpIntent', 'cpOut', 'cpQ'].some(function(id) { return v(id).value.trim(); });
+    if (has && !confirm('入っている文と下書きを全部消して、別のお客様に進みますか？')) return;
     ['cpText', 'cpName', 'cpSvc', 'cpIntent', 'cpOut', 'cpQ'].forEach(function(id) { v(id).value = ''; });
-    v('cpFirst').checked = false; v('cpBooked').checked = false;
+    v('cpFirst').checked = false; v('cpBooked').checked = false; v('cpShotSt').textContent = '';
     v('cpOut').style.display = 'none'; v('cpOutBtns').style.display = 'none'; v('cpWarn').style.display = 'none';
-  };
+  }
+  d.querySelector('#cpClear').onclick = cpClearAll;
+  d.querySelector('#cpNew').onclick = cpClearAll;
   d.querySelector('#cpAsk').onclick = function() {
     var b = this, q = v('cpQ').value.trim(), text = v('cpText').value.trim();
     if (!q && !text) { alert('聞きたいことを書くか、やりとりを貼ってください'); return; }
