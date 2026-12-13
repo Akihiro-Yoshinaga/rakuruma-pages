@@ -2279,7 +2279,7 @@ function cpasteBox() {
   var btn = 'padding:10px 14px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;border:none';
   d.innerHTML = '<div style="font-weight:700;font-size:16px;color:#003B8B">📋 くらマの返信下書き</div>'
     + '<label style="margin-top:8px;padding:12px 14px;border-radius:8px;font-size:16px;font-weight:700;cursor:pointer;background:#003B8B;color:#fff;display:block;text-align:center"><input type="file" id="cpShot" accept="image/*" multiple style="display:none">📷 スクショで入れる（8枚まで）</label>'
-    + '<div style="font-size:12px;color:#718096;margin-top:4px">やりとりが続いているお客様は、上にさかのぼって前の流れも数枚撮ってください</div>'
+    + '<div style="font-size:12px;color:#718096;margin-top:4px">やりとりが続いているお客様は、上にさかのぼって前の流れも数枚撮ってください。パソコンなら画像をこの枠にドラッグするか、Cmd+Vで貼り付けても入ります</div>'
     + '<div id="cpShotSt" style="font-size:13px;color:#4A5568;margin-top:2px"></div>'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">'
     + '<input id="cpName" style="' + inp + ';flex:1 1 140px" placeholder="お名前（名字）">'
@@ -2322,9 +2322,28 @@ function cpasteBox() {
   // スクショの読み取り（2026-12-12）：選んだ画像を縮小して中継へ。読み取った文を貼り付け欄の後ろに足す（画像は保存しない）
   d.querySelector('#cpShot').onchange = function() {
     var files = Array.prototype.slice.call(this.files || []); this.value = '';
+    readShots(files);
+  };
+  // ドラッグで落とす・Cmd+Vで貼る（2026-12-13）：パソコンで対応するとき用。読み取り以降はボタンと同じ
+  d.addEventListener('dragover', function(e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') !== -1) { e.preventDefault(); d.style.background = '#EBF4FF'; } });
+  d.addEventListener('dragleave', function(e) { if (!d.contains(e.relatedTarget)) d.style.background = '#fff'; });
+  d.addEventListener('drop', function(e) {
+    d.style.background = '#fff';
+    var fs = Array.prototype.filter.call((e.dataTransfer && e.dataTransfer.files) || [], function(f) { return /^image\//.test(f.type); });
+    if (!fs.length) return;
+    e.preventDefault(); readShots(fs);
+  });
+  document.addEventListener('paste', function(e) {
+    if (!d.isConnected || !d.offsetParent) return; // くらマの箱が出ているときだけ
+    var fs = Array.prototype.map.call((e.clipboardData && e.clipboardData.items) || [], function(it) { return it.kind === 'file' && /^image\//.test(it.type) ? it.getAsFile() : null; }).filter(Boolean);
+    if (!fs.length) return; // 文字の貼り付けはそのまま
+    e.preventDefault(); readShots(fs);
+  });
+  function readShots(files) {
     if (!files.length) return;
     if (files.length > 8) { alert('一度に読めるのは8枚までです。古いほうから8枚にします'); files = files.slice(0, 8); }
-    var st = v('cpShotSt'), lbl = this.parentNode;
+    var st = v('cpShotSt'), lbl = v('cpShot').parentNode;
+    if (lbl.style.pointerEvents === 'none') { alert('いま読み取り中です。終わってからもう一度入れてください'); return; }
     function shrink(f) {
       return new Promise(function(resolve, reject) {
         var img = new Image(); var url = URL.createObjectURL(f);
