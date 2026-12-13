@@ -2297,7 +2297,13 @@ function cpasteBox() {
     + '<div style="margin-top:12px;padding-top:10px;border-top:1px dashed #CBD5E0">'
     + '<div style="font-weight:700;font-size:14px">📅 くらマで予約を確定したら</div>'
     + '<div style="font-size:12px;color:#718096;margin-top:2px">くらマの予約詳細の画面（名前・住所・電話・日時が出ている画面）もスクショして読み取ってから押すと、全部入った状態で予約登録が開きます。中身を確かめてから登録してください</div>'
-    + '<div style="margin-top:8px"><button type="button" id="cpBook" style="' + btn + ';background:#2B6CB0;color:#fff">予約登録を開く（入力済み）</button></div></div>'
+    + '<div style="margin-top:8px"><button type="button" id="cpBook" style="' + btn + ';background:#2B6CB0;color:#fff">予約登録を開く（入力済み）</button></div>'
+    + '<div style="margin-top:12px;font-weight:700;font-size:14px">✉️ 確定のメッセージ</div>'
+    + '<div style="font-size:12px;color:#718096;margin-top:2px">くらマで確定を押したあとに送る文です。雛形の文に、日時・お車・作業・作業時間を入れて、上の下書きの欄に出します</div>'
+    + '<div style="margin-top:6px;font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px">'
+    + '<label style="white-space:nowrap">担当 <select id="cpStaff" style="font-size:15px;padding:4px 6px;border:1px solid #CBD5E0;border-radius:6px"><option value="未定">未定</option><option value="吉永">吉永</option><option value="高橋">高橋</option><option value="2名">吉永＋高橋</option></select></label>'
+    + '<label style="white-space:nowrap"><input type="checkbox" id="cpNewCust" checked> 初めてのお客様（当日確認の3つの質問を入れる）</label></div>'
+    + '<div style="margin-top:8px"><button type="button" id="cpConfirm" style="' + btn + ';background:#2F855A;color:#fff">確定のメッセージを作る</button></div></div>'
     + '<div style="margin-top:12px;padding-top:10px;border-top:1px dashed #CBD5E0">'
     + '<div style="font-weight:700;font-size:14px">🔁 判断が要るとき（適合・料金表にない金額・不具合など）</div>'
     + '<input id="cpQ" style="' + inp + '" placeholder="聞きたいこと（例：N-BOX JF3に前後ドラレコは付く？）">'
@@ -2371,6 +2377,22 @@ function cpasteBox() {
       st.textContent = '読み取りました。続けて下書きを作っています…';
       v('cpGen').click();
     }).catch(function(e) { done(); st.textContent = ''; alert('読み取れませんでした: ' + ((e && e.message) || e)); });
+  };
+  // 確定のメッセージ（2026-12-13）：雛形（A／B＋当日確認G・タイヤはT）の空欄をVPSが埋める。AIは日時・車・作業を読むだけ
+  d.querySelector('#cpConfirm').onclick = function() {
+    var b = this, text = v('cpText').value.trim();
+    if (!text) { alert('先にやりとりを貼るか、スクショを読み取ってください'); return; }
+    b.disabled = true; b.textContent = '作成中…';
+    var reset = function() { b.disabled = false; b.textContent = '確定のメッセージを作る'; };
+    api({ op: 'curamaConfirmMsg', text: text, service: v('cpSvc').value.trim(), staff: v('cpStaff').value, first: v('cpNewCust').checked ? 1 : 0 }).then(function(r) {
+      reset();
+      if (!r || !r.ok) { alert('作れませんでした: ' + ((r && r.error) || '')); return; }
+      var o = v('cpOut'); o.value = r.text; o.style.display = 'block'; v('cpOutBtns').style.display = 'flex';
+      var w = v('cpWarn'), notes = (r.blanks || []).map(function(x) { return /^⚠/.test(x) ? x.replace(/^⚠\s*/, '') : '埋まっていない欄：' + x; });
+      if (notes.length) { w.innerHTML = '⚠ ' + notes.map(esc).join('<br>⚠ '); w.style.display = 'block'; } else w.style.display = 'none';
+      o.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      toast('確定のメッセージを入れました。「〇」の欄を埋めてからコピーしてください');
+    }).catch(function(e) { reset(); alert('通信エラー: ' + ((e && e.message) || e)); });
   };
   // 予約登録を入力済みで開く（2026-12-12）：やりとり・予約詳細から項目を抜き出し、予約登録ページ（くらしのマーケット経路）へ。登録ボタンは向こうで人が押す
   d.querySelector('#cpBook').onclick = function() {
