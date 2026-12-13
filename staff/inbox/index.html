@@ -2379,7 +2379,7 @@ function cpasteBox() {
     var w = window.open('about:blank', '_blank'); // 待ってから開くとスマホで止められるので先に開いておく
     b.disabled = true; b.textContent = '読み取り中…';
     var reset = function() { b.disabled = false; b.textContent = '予約登録を開く（入力済み）'; };
-    api({ op: 'curamaPasteBooking', text: text }).then(function(r) {
+    api({ op: 'curamaPasteBooking', text: text, service: v('cpSvc').value.trim() }).then(function(r) {
       if (!r || !r.ok || !r.prefill) { reset(); if (w) w.close(); alert('読み取れませんでした: ' + ((r && r.error) || '')); return; }
       var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(r.prefill)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
       return StaffTicket.linkTicket().then(function(t) {
