@@ -2307,8 +2307,14 @@ function cpasteBox() {
     + '<div style="margin-top:12px;padding-top:10px;border-top:1px dashed #CBD5E0">'
     + '<div style="font-weight:700;font-size:14px">🔁 判断が要るとき（適合・料金表にない金額・不具合など）</div>'
     + '<input id="cpQ" style="' + inp + '" placeholder="聞きたいこと（例：N-BOX JF3に前後ドラレコは付く？）">'
-    + '<div style="margin-top:8px"><button type="button" id="cpAsk" style="' + btn + ';background:#DD6B20;color:#fff">吉永さんに回す</button></div>'
-    + '<div style="font-size:12px;color:#718096;margin-top:4px">貼ったやりとりの最後の部分・聞きたいこと・いまの下書きが、Chatworkの2人のルームに届きます</div></div>';
+    + '<div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" id="cpClaude" style="' + btn + ';background:#6B46C1;color:#fff">🤖 Claudeに調べてもらう</button>'
+    + '<button type="button" id="cpAsk" style="' + btn + ';background:#DD6B20;color:#fff">吉永さんに回す</button></div>'
+    + '<div style="font-size:12px;color:#718096;margin-top:4px">Claude：適合・部品・事例をウェブで調べて、結論と返信案をここに出します（数分かかります。待つ間は別の作業をしてOK）。吉永さんに回す：貼ったやりとりの最後の部分・聞きたいこと・いまの下書きが、Chatworkの2人のルームに届きます</div>'
+    + '<div id="cpClaudeBox" style="display:none;margin-top:10px;padding:10px;border:1.5px solid #6B46C1;border-radius:8px;background:#FAF5FF">'
+    + '<div id="cpClaudeSt" style="font-weight:700;font-size:14px;color:#553C9A"></div>'
+    + '<div id="cpClaudeCon" style="display:none;margin-top:6px;font-size:14px;white-space:pre-wrap;line-height:1.6;color:#2D3748"></div>'
+    + '<textarea id="cpClaudeRep" rows="8" style="' + inp + ';display:none" readonly></textarea>'
+    + '<div style="margin-top:8px"><button type="button" id="cpClaudeUse" style="' + btn + ';display:none;background:#6B46C1;color:#fff">返信案を下書きの欄に入れる</button></div></div></div>';
   CPASTE_EL = d;
   function v(id) { return document.getElementById(id); }
   d.querySelector('#cpGen').onclick = function() {
@@ -2426,9 +2432,48 @@ function cpasteBox() {
     ['cpText', 'cpName', 'cpSvc', 'cpIntent', 'cpOut', 'cpQ'].forEach(function(id) { v(id).value = ''; });
     v('cpFirst').checked = false; v('cpBooked').checked = false; v('cpShotSt').textContent = '';
     v('cpOut').style.display = 'none'; v('cpOutBtns').style.display = 'none'; v('cpWarn').style.display = 'none';
+    v('cpClaudeBox').style.display = 'none'; clearTimeout(cljTimer); try { localStorage.removeItem(CLJ_KEY); } catch (e) {}
   }
   d.querySelector('#cpClear').onclick = cpClearAll;
   d.querySelector('#cpNew').onclick = cpClearAll;
+  // Claudeに頼む（2026-12-15）：VPSのClaudeが調べて結論と返信案を返す。順番待ち・数分。件のIDは端末に覚えておき、画面を開き直しても続きを取りに行く
+  var CLJ_KEY = 'rakuruma_inbox_claude_job', cljTimer = null;
+  function cljShow(r) {
+    var box = v('cpClaudeBox'), st = v('cpClaudeSt'), con = v('cpClaudeCon'), rep = v('cpClaudeRep'), use = v('cpClaudeUse');
+    box.style.display = 'block';
+    if (!r || !r.ok) { st.textContent = '⚠ ' + ((r && r.error) || '取得できませんでした'); con.style.display = rep.style.display = use.style.display = 'none'; return true; }
+    if (r.status === 'queued') { st.textContent = '⏳ 順番待ち（前に' + r.ahead + '件）…'; return false; }
+    if (r.status === 'running') { st.textContent = '🔎 Claudeが調べています…（' + Math.floor(r.sec / 60) + '分' + (r.sec % 60) + '秒）'; return false; }
+    if (r.status === 'error') { st.textContent = '⚠ ' + (r.error || 'エラー'); con.style.display = rep.style.display = use.style.display = 'none'; return true; }
+    st.textContent = '✅ Claudeの結論（' + Math.round(r.sec / 60 * 10) / 10 + '分）';
+    con.textContent = r.conclusion || ''; con.style.display = r.conclusion ? 'block' : 'none';
+    rep.value = r.reply || ''; rep.style.display = r.reply ? 'block' : 'none'; use.style.display = r.reply ? 'inline-block' : 'none';
+    return true;
+  }
+  function cljPoll(id) {
+    clearTimeout(cljTimer);
+    api({ op: 'curamaClaudeJob', id: id }).then(function(r) {
+      if (cljShow(r)) { try { localStorage.removeItem(CLJ_KEY); } catch (e) {} if (r && r.status === 'done') toast('Claudeの結論が出ました'); return; }
+      cljTimer = setTimeout(function() { cljPoll(id); }, 5000);
+    }).catch(function() { cljTimer = setTimeout(function() { cljPoll(id); }, 10000); });
+  }
+  d.querySelector('#cpClaude').onclick = function() {
+    var b = this, q = v('cpQ').value.trim(), text = v('cpText').value.trim(), intent = v('cpIntent').value.trim();
+    if (!text) { alert('くらマのやりとりを貼ってください'); return; }
+    if (!q && !intent) { alert('「聞きたいこと」か「どう返したいか」を書いてください'); return; }
+    b.disabled = true;
+    api({ op: 'curamaClaudeAsk', text: text, q: q, intent: intent, name: v('cpName').value.trim(), service: v('cpSvc').value.trim(), draft: v('cpOut').value.trim(), first: v('cpFirst').checked ? 1 : 0, booked: v('cpBooked').checked ? 1 : 0 }).then(function(r) {
+      b.disabled = false;
+      if (!r || !r.ok) { alert('頼めませんでした: ' + ((r && r.error) || '')); return; }
+      try { localStorage.setItem(CLJ_KEY, r.id); } catch (e) {}
+      cljShow({ ok: true, status: 'queued', ahead: r.ahead || 0 }); cljPoll(r.id);
+    }).catch(function(e) { b.disabled = false; alert('通信エラー: ' + ((e && e.message) || e)); });
+  };
+  d.querySelector('#cpClaudeUse').onclick = function() {
+    var o = v('cpOut'); o.value = v('cpClaudeRep').value; o.style.display = 'block'; v('cpOutBtns').style.display = 'flex';
+    o.scrollIntoView({ behavior: 'smooth', block: 'center' }); toast('返信案を下書きの欄に入れました。直してからコピーしてください');
+  };
+  try { var cljId = localStorage.getItem(CLJ_KEY); if (cljId) setTimeout(function() { cljPoll(cljId); }, 500); } catch (e) {}
   d.querySelector('#cpAsk').onclick = function() {
     var b = this, q = v('cpQ').value.trim(), text = v('cpText').value.trim();
     if (!q && !text) { alert('聞きたいことを書くか、やりとりを貼ってください'); return; }
