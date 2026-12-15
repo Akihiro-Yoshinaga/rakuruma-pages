@@ -845,3 +845,9 @@ body { --color-primary-blue: #182F66; --gradient-primary: linear-gradient(135deg
 .case-photo { background: #EFEAE0; }
 .section-label { color: #A8873F; }
 .section-label::before, .section-label::after { background: #C3A054; }
+/* FV 根拠4つ：線が消えかかる・二重になる（2026-12-15 吉永さん指摘）→ 区切り線をやめて白いカード4枚に */
+.hero--fv2 .hero-stats { border: 0; gap: 10px; }
+.hero--fv2 .hero-stats .hstat, .hero--fv2 .hero-stats .hstat + .hstat, .hero--fv2 .hero-stats--4 .hstat:nth-child(2n) {
+  border: 1px solid #D8CFBC; border-radius: 8px; background: #fff; padding: 12px 8px;
+}
+@media (max-width: 767px) { .hero--fv2 .hero-stats--4 { max-width: none; gap: 8px; } }
