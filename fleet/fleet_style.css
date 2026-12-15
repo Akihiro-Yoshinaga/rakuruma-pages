@@ -799,3 +799,42 @@ footer {
   .hero--split .hero-stats--4 .hstat:nth-child(2n) { border-left: 1px solid #e6eaf0; }
   .hero--split .hero-stats--4 .hstat:nth-child(n+3) { border-top: 1px solid #e6eaf0; }
 }
+
+/* ---------- FV 2026-12-15（案1：アイボリー×紺×金・駐車場の作業写真・見出し「鍵を渡すだけ」） ---------- */
+.hero--fv2 { background: #F6F3EC; color: #3A4666; text-align: left; padding: 48px 24px 30px; }
+.hero--fv2::before { display: none; }
+.fv2-grid { max-width: 1120px; margin: 0 auto; display: grid; grid-template-columns: 1.05fr .95fr; gap: 48px; align-items: center; }
+.fv2-label { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 700; color: #A8873F; letter-spacing: .06em; }
+.fv2-label::before { content: ""; width: 28px; height: 1.5px; background: #C3A054; flex: none; }
+.fv2-title { margin-top: 14px; color: #182F66; font-weight: 800; font-size: clamp(30px, 3.6vw, 44px); line-height: 1.36; letter-spacing: -.02em; }
+.fv2-title em { font-style: normal; background: linear-gradient(transparent 70%, rgba(195,160,84,.45) 70%); }
+.fv2-sub { margin-top: 16px; font-size: 15.5px; line-height: 1.9; font-weight: 600; }
+.fv2-cta { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 24px; }
+.fv2-btn { display: inline-flex; align-items: center; justify-content: center; height: 54px; padding: 0 30px; border-radius: 8px; font-weight: 800; font-size: 16px; text-decoration: none; }
+.fv2-btn--n { background: #182F66; color: #fff; box-shadow: 0 6px 16px rgba(24,47,102,.22); }
+.fv2-btn--l { background: #fff; color: #06A148; border: 2px solid #06C755; }
+.fv2-note { font-size: 12.5px; margin-top: 12px; color: #8A8272; font-weight: 600; }
+.fv2-clients { margin-top: 14px; font-size: 13px; font-weight: 700; }
+.fv2-clients span { display: inline-block; border: 1px solid #C3A054; color: #9A7B37; border-radius: 4px; padding: 3px 8px; margin-right: 8px; font-size: 12px; }
+.fv2-photo { position: relative; margin: 0; }
+.fv2-photo::before { content: ""; position: absolute; inset: -10px 10px 10px -10px; border: 1.5px solid #C3A054; border-radius: 16px; z-index: 0; }
+.fv2-photo > img { position: relative; z-index: 1; width: 100%; aspect-ratio: 4 / 3.3; object-fit: cover; border-radius: 14px; display: block; box-shadow: 0 18px 40px rgba(24,47,102,.18); }
+.fv2-chip { position: absolute; z-index: 2; left: 16px; bottom: 16px; display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.95); border-radius: 40px; padding: 6px 16px 6px 6px; box-shadow: 0 6px 18px rgba(0,0,0,.15); }
+.fv2-chip img { width: 46px; height: 46px; border-radius: 50%; object-fit: cover; }
+.fv2-chip span { font-size: 11px; line-height: 1.45; font-weight: 600; color: #3A4666; }
+.fv2-chip b { display: block; color: #182F66; font-size: 14px; }
+.hero--fv2 .hero-stats { max-width: 1120px; margin: 30px auto 0; border-top: 1px solid #D8CFBC; border-bottom: 1px solid #D8CFBC; }
+.hero--fv2 .hstat { color: #182F66; }
+.hero--fv2 .hstat + .hstat, .hero--fv2 .hero-stats--4 .hstat:nth-child(2n) { border-color: #D8CFBC; }
+.hero--fv2 .hstat .l { color: #8A8272; opacity: 1; }
+.hero--fv2 .hero-note { color: #8A8272; max-width: 1120px; margin-left: auto; margin-right: auto; }
+@media (max-width: 760px) {
+  .hero--fv2 { padding: 26px 18px 22px; }
+  .fv2-grid { grid-template-columns: 1fr; gap: 22px; }
+  .fv2-title { font-size: 26px; }
+  .fv2-sub { font-size: 14.5px; }
+  .fv2-sub .pc-br { display: none; }
+  .fv2-btn { flex: 1 1 100%; }
+  .fv2-photo::before { display: none; }
+  .fv2-photo > img { aspect-ratio: 16 / 10; }
+}
