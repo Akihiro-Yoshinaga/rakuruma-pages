@@ -838,3 +838,10 @@ footer {
   .fv2-photo::before { display: none; }
   .fv2-photo > img { aspect-ratio: 16 / 10; }
 }
+/* ---------- 全体の色 2026-12-15：紺×アイボリー×金（デザイン規定）へ ---------- */
+body { --color-primary-blue: #182F66; --gradient-primary: linear-gradient(135deg, #182F66 0%, #0F2250 100%); }
+.pain-section, .report-section, .case-section, .plan-section, .faq-section { background: #F6F3EC; }
+.case-spec { background: #FBFAF6; }
+.case-photo { background: #EFEAE0; }
+.section-label { color: #A8873F; }
+.section-label::before, .section-label::after { background: #C3A054; }
