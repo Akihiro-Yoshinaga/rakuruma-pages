@@ -2309,7 +2309,7 @@ function cpasteBox() {
     + '<input id="cpQ" style="' + inp + '" placeholder="聞きたいこと（例：N-BOX JF3に前後ドラレコは付く？）">'
     + '<div style="margin-top:8px">'
     + '<button type="button" id="cpAsk" style="' + btn + ';background:#DD6B20;color:#fff">吉永さんに回す</button></div>'
-    + '<div style="font-size:12px;color:#718096;margin-top:4px">貼ったやりとりの最後の部分・聞きたいこと・いまの下書きが、Chatworkの2人のルームに届きます。数分後に、Claudeの下調べも同じルームに届きます</div></div>';
+    + '<div style="font-size:12px;color:#718096;margin-top:4px">貼ったやりとりの最後の部分・聞きたいこと・いまの下書きが、Chatworkの2人のルームに届きます</div></div>';
   CPASTE_EL = d;
   function v(id) { return document.getElementById(id); }
   d.querySelector('#cpGen').onclick = function() {
@@ -2437,7 +2437,7 @@ function cpasteBox() {
     b.disabled = true; b.textContent = '送信中…';
     api({ op: 'assignPasteAsk', question: q, text: text, draft: v('cpOut').value.trim(), name: v('cpName').value.trim(), service: v('cpSvc').value.trim() }).then(function(r) {
       b.disabled = false; b.textContent = '吉永さんに回す';
-      if (r && r.ok) { toast((r.to || '') + 'さんに回しました。' + (r.research ? 'Claudeの下調べも数分後に届きます。' : '') + 'Chatworkで答えを待ってください'); v('cpQ').value = ''; return; }
+      if (r && r.ok) { toast((r.to || '') + 'さんに回しました。Chatworkで答えを待ってください'); v('cpQ').value = ''; return; }
       alert('回せませんでした: ' + ((r && r.error) || ''));
     }).catch(function(e) { b.disabled = false; b.textContent = '吉永さんに回す'; alert('通信エラーで、届いたか分かりません。Chatworkを確かめてください'); });
   };
