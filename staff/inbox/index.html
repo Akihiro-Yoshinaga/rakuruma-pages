@@ -283,7 +283,7 @@
 <div id="thread">
   <div class="hdrwrap">
   <div class="hdr"><div class="back" id="back">‹</div><div><div class="nm" id="tName" title="タップで名前を変更（顧客リストに保存）" style="cursor:pointer">—</div><div class="sub"><span id="tSub"></span><span id="tNext" style="display:none;margin-left:0;color:#fff;background:rgba(255,255,255,.15);padding:1px 8px;border-radius:10px;font-size:12px;margin-top:3px;display:none"></span><span id="tNextArr" title="到着前の連絡の答えを記録（予定の題名に印が付き、作業報告にボタンが出ます）" style="display:none;margin-left:6px;color:#fff;background:rgba(255,255,255,.28);padding:1px 8px;border-radius:10px;font-size:12px;margin-top:3px;cursor:pointer"></span><span id="tRefresh" style="display:none;margin-left:8px;color:#fff;background:rgba(255,255,255,.18);border-radius:8px;padding:1px 7px;font-size:11px">更新中…</span></div><div class="sub" id="tSched" style="display:none;color:#FFE9B0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70vw;font-weight:700"></div><div class="sub" id="tMemo" style="display:none;color:#fff;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70vw;font-weight:500"></div><div class="sub" id="tOwn" style="display:none;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70vw;font-weight:700"></div></div><a class="lnk" id="tCust" href="#" target="_blank" style="display:none">顧客管理</a></div>
-  <div class="actions"><span class="abtn ok" id="btnDone">対応済み</span><span class="abtn ok" id="btnCDone">対応済みにする</span><span class="abtn" id="btnCArrive" style="display:none">到着前の連絡</span><a class="abtn" id="btnCDeep" href="#" style="display:none">深掘りチャットを開く</a><span class="abtn" id="btnSched">予約送信</span><span class="abtn" id="btnPay" style="display:none">決済リンク</span><span class="abtn" id="btnMemo" style="display:none">メモ</span><span class="abtn" id="btnChange" style="display:none">予定変更・作成</span><span class="abtn" id="btnBook" style="display:none">予約登録</span><span class="abtn ok" id="btnCBook" style="display:none">予約登録</span><span class="abtn" id="btnCChange" style="display:none">訪問日時を変更</span><span class="abtn" id="btnLink" style="display:none">顧客リストに紐付け</span><span class="abtn" id="btnHand" style="display:none">回す</span><span class="abtn" id="btnOwnDone" style="display:none">済みにする</span></div>
+  <div class="actions"><span class="abtn ok" id="btnDone">対応済み</span><span class="abtn ok" id="btnCDone">対応済みにする</span><span class="abtn" id="btnCArrive" style="display:none">到着前の連絡</span><a class="abtn" id="btnCDeep" href="#" style="display:none">深掘りチャットを開く</a><span class="abtn" id="btnSched">予約送信</span><span class="abtn" id="btnPay" style="display:none">決済リンク</span><span class="abtn" id="btnMemo" style="display:none">メモ</span><span class="abtn" id="btnChange" style="display:none">予定変更・作成</span><span class="abtn" id="btnBook" style="display:none">予約登録</span><span class="abtn" id="btnCBook" style="display:none">予約登録（入力済み）</span><span class="abtn ok" id="btnCBook" style="display:none">予約登録</span><span class="abtn" id="btnCChange" style="display:none">訪問日時を変更</span><span class="abtn" id="btnLink" style="display:none">顧客リストに紐付け</span><span class="abtn" id="btnHand" style="display:none">回す</span><span class="abtn" id="btnOwnDone" style="display:none">済みにする</span></div>
   </div>
   <div id="workBar"></div>
   <div id="confirmBar" style="display:none;margin:8px 12px 0;padding:10px 12px;background:#F0FFF4;border:1px solid #38A169;border-radius:10px;font-size:13px;line-height:1.5;align-items:center;gap:10px;flex-wrap:wrap"><span id="confirmBarText" style="flex:1;min-width:160px"></span><a id="confirmBarLink" class="abtn ok" href="#" target="_blank" rel="noopener" style="text-decoration:none">施工確定する</a><span class="abtn" id="confirmBarClose">閉じる</span></div>
@@ -1117,6 +1117,7 @@ function openThread(it) {
   document.getElementById('btnMemo').style.display = (it.src === 'cust' && it.customer) ? '' : 'none';
   document.getElementById('btnChange').style.display = (it.src === 'cust' && it.customer) ? '' : 'none';
   document.getElementById('btnBook').style.display = (it.src === 'biz') ? '' : 'none';
+  document.getElementById('btnCBook').style.display = (it.src === 'cust' && !isDead(it)) ? '' : 'none';
   document.getElementById('bookbox').style.display = 'none';
   document.getElementById('memobox').style.display = 'none';
   document.getElementById('changebox').style.display = 'none';
@@ -1672,6 +1673,23 @@ function proposeChange(it, auto) {
   }).catch(function(e) { btnC.textContent = '予定変更・作成'; if (!auto) { st.textContent = ''; body.textContent = '通信エラー: ' + e; } });
 }
 document.getElementById('btnChange').onclick = function() { if (CUR) proposeChange(CUR, false); };
+// LINEのお客様トーク → 予約登録ページ（経路LINE・LINEのID付き）を入力済みで開く（2026-12-15）。登録ボタンは向こうで人が押す
+document.getElementById('btnCBook').onclick = function() {
+  var it = CUR, b = this; if (!it || it.src !== 'cust') return;
+  var w = window.open('about:blank', '_blank'); // 待ってから開くとスマホで止められるので先に開いておく
+  b.textContent = '読み取り中…'; b.style.pointerEvents = 'none';
+  var reset = function() { b.textContent = '予約登録（入力済み）'; b.style.pointerEvents = ''; };
+  api({ op: 'custBookingDraft', uid: it.uid }).then(function(r) {
+    if (!r || !r.ok || !r.prefill) { reset(); if (w) w.close(); alert('読み取れませんでした: ' + ((r && r.error) || '')); return; }
+    var b64 = btoa(unescape(encodeURIComponent(JSON.stringify(r.prefill)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    return StaffTicket.linkTicket().then(function(t) {
+      reset();
+      if (t && t.ok && t.ticket) { var u = MAIN_GAS_URL + '?action=upload&prefill=' + b64 + '&token=' + encodeURIComponent(t.ticket); if (w) w.location.href = u; else window.location.href = u; return; }
+      if (w) w.close();
+      if (t && t.relogin) { alert('ログインの有効期限が切れました。ログインし直してください'); StaffTicket.clear(); window.location.replace('/staff/'); } else alert((t && t.error) || '開けませんでした');
+    });
+  }).catch(function(e) { reset(); if (w) w.close(); alert('通信エラー: ' + ((e && e.message) || e)); });
+};
 // 工場・取引先トーク → 予約登録の下書き（2026-09-17）。AIが抜き出し→人が直す→予約登録ページを入力済みで開く
 document.getElementById('btnBook').onclick = function() { if (CUR) bookingDraft(CUR); };
 document.getElementById('bookClose').onclick = function() { document.getElementById('bookbox').style.display = 'none'; };
@@ -1703,7 +1721,7 @@ function bookingDraft(it) {
     document.getElementById('bkSummary').textContent = (d.summary ? '要約：' + d.summary : '') + (d.confidence === 'low' ? '（自信なし・要確認）' : '') + (vs.length > 1 ? '　※' + vs.length + '台分を「2台目以降」欄に振り分けました。1台につき予約1件になります' : '');
     st.textContent = r.partner ? '' : '（この連絡先に取引先名が未設定です。工場名を入れてください）';
     document.getElementById('bkResult').style.display = 'none'; BOOK_REQ_ID = null;
-    renderStaffChips(['吉永']);
+    renderStaffChips(/洗車/.test(document.getElementById('bkMenu').value + ' ' + note) ? ['吉永'] : ['吉永', '高橋']); // 洗車以外は吉永・高橋が既定（2026-12-15）
     resetWashFields('bkStaff', document.getElementById('bkMenu').value + ' ' + note);
     form.style.display = 'block'; document.getElementById('bookOpen').style.display = ''; document.getElementById('bookRegister').style.display = '';
     if (!r.partner) document.getElementById('bkPartner').focus();
