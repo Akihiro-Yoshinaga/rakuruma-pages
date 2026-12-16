@@ -824,15 +824,17 @@ function eveBoxHtml() {
       var ch = x.channel === 'curama' ? 'くらマ' : x.channel === 'line' ? 'LINE' : '送り先なし';
       var head = '<b>' + esc(String(x.start).slice(11, 16)) + '　' + esc(x.name) + ' さん</b>　<span class="tag ' + (x.channel === 'none' ? 't-new' : 't-biz') + '">' + ch + '</span> <span class="frs">担当：' + esc((x.staff || []).join('・')) + '</span>';
       var warn = (x.warn || []).map(function(w) { return '<div class="frs" style="color:#C05621">⚠ ' + esc(w) + '</div>'; }).join('');
+      // 送らなくていいかも（2026-12-16）：日時が決まったばかり・2回目以降。文面は畳んで「送らない」を前に出す
+      var hint = (x.hint && x.hint.length) ? '<div class="frs" style="color:#2B6CB0;font-weight:700;margin-top:2px">💡 送らなくていいかも：' + esc(x.hint.join('・')) + '</div>' : '';
       var sent = x.sentToday ? '<div class="frs" style="color:#2F855A">今日すでに「明日」を含む文を送っています。予約確認を送った件なら「送らない」で閉じてください</div>' : '';
       var note = x.note ? '<details style="margin-top:4px"><summary class="frs" style="cursor:pointer">予定の説明欄を見る</summary><div class="frs" style="white-space:pre-wrap">' + esc(x.note) + '</div></details>' : '';
-      var body = (x.channel === 'none' || x.sentToday)
+      var body = (x.channel === 'none' || x.sentToday || hint)
         ? '<details style="margin-top:4px"><summary class="frs" style="cursor:pointer">文面を見る</summary><textarea data-evetext="' + i + '" rows="12" style="width:100%;font-size:14px;padding:8px;border:1px solid #CBD5E0;border-radius:8px;margin-top:4px">' + esc(x.edited || x.draft) + '</textarea></details>'
         : '<textarea data-evetext="' + i + '" rows="12" style="width:100%;font-size:14px;padding:8px;border:1px solid #CBD5E0;border-radius:8px;margin-top:6px">' + esc(x.edited || x.draft) + '</textarea>';
       var btns = '<div class="frb">'
         + (x.channel !== 'none' ? '<span class="abtn ok" data-evesend="' + i + '">' + ch + 'で送る</span>' : '')
         + '<span class="abtn" data-eveskip="' + i + '">' + (x.channel === 'none' ? '電話などで連絡した／不要' : '送らない') + '</span></div>';
-      return '<div class="fr" data-evekey="' + esc(x.key) + '">' + head + warn + sent + note + body + btns + '</div>';
+      return '<div class="fr" data-evekey="' + esc(x.key) + '">' + head + warn + hint + sent + note + body + btns + '</div>';
     }).join('') + '</div>';
 }
 function eveBind(root) {
