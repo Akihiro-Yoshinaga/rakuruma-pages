@@ -845,19 +845,22 @@ function eveBoxHtml() {
   var todo = items.filter(function(x) { return !x.sentToday; }).length;
   return '<div class="frbox evebox"><div class="frh">今日送る予約確認（明日 ' + (+dd[1]) + '/' + (+dd[2]) + '(' + dw + ') のお客様へ）　' + (todo ? 'まだ ' + todo + '件' : '残りは送信済みの確認だけ') + '</div>'
     + items.map(function(x, i) {
-      var ch = x.channel === 'curama' ? 'くらマ' : x.channel === 'line' ? 'LINE' : '送り先なし';
-      var head = '<b>' + esc(String(x.start).slice(11, 16)) + '　' + esc(x.name) + ' さん</b>　<span class="tag ' + (x.channel === 'none' ? 't-new' : 't-biz') + '">' + ch + '</span> <span class="frs">担当：' + esc((x.staff || []).join('・')) + '</span>';
+      // くらマの件（x.manual）：一覧を自動で読まないので、文面をコピーしてくらマのアプリから送る（2026-12-16 分かりにくい所の見直し）
+      var man = x.manual === 'curama';
+      var ch = x.channel === 'curama' ? 'くらマ' : x.channel === 'line' ? 'LINE' : man ? 'くらマ（アプリから送る）' : '送り先なし';
+      var head = '<b>' + esc(String(x.start).slice(11, 16)) + '　' + esc(x.name) + ' さん</b>　<span class="tag ' + (x.channel === 'none' && !man ? 't-new' : 't-biz') + '">' + ch + '</span> <span class="frs">担当：' + esc((x.staff || []).join('・')) + '</span>';
       var warn = (x.warn || []).map(function(w) { return '<div class="frs" style="color:#C05621">⚠ ' + esc(w) + '</div>'; }).join('');
       // 印（2026-12-16）：日時が決まったばかり・2回目以降。ふだんは自動で畳む。「表示に戻す」で出したときは理由を添え、文面は畳んでおく
       var hint = (x.hint && x.hint.length) ? '<div class="frs" style="color:#2B6CB0;font-weight:700;margin-top:2px">💡 ' + esc(x.hint.join('・')) + '</div>' : '';
       var sent = x.sentToday ? '<div class="frs" style="color:#2F855A">今日すでに「明日」を含む文を送っています。予約確認を送った件なら「送らない」で閉じてください</div>' : '';
       var note = x.note ? '<details style="margin-top:4px"><summary class="frs" style="cursor:pointer">予定の説明欄を見る</summary><div class="frs" style="white-space:pre-wrap">' + esc(x.note) + '</div></details>' : '';
-      var body = (x.channel === 'none' || x.sentToday || hint)
+      var body = ((x.channel === 'none' && !man) || x.sentToday || hint)
         ? '<details style="margin-top:4px"><summary class="frs" style="cursor:pointer">文面を見る</summary><textarea data-evetext="' + i + '" rows="12" style="width:100%;font-size:14px;padding:8px;border:1px solid #CBD5E0;border-radius:8px;margin-top:4px">' + esc(x.edited || x.draft) + '</textarea></details>'
         : '<textarea data-evetext="' + i + '" rows="12" style="width:100%;font-size:14px;padding:8px;border:1px solid #CBD5E0;border-radius:8px;margin-top:6px">' + esc(x.edited || x.draft) + '</textarea>';
       var btns = '<div class="frb">'
+        + (man ? '<span class="abtn" data-evecopy="' + i + '">① 文面をコピー</span><span class="abtn ok" data-evedone="' + i + '">② くらマのアプリで送った</span>' : '')
         + (x.channel !== 'none' ? '<span class="abtn ok" data-evesend="' + i + '">' + ch + 'で送る</span>' : '')
-        + '<span class="abtn" data-eveskip="' + i + '">' + (x.channel === 'none' ? '電話などで連絡した／不要' : '送らない') + '</span></div>';
+        + '<span class="abtn" data-eveskip="' + i + '">' + (x.channel === 'none' && !man ? '電話などで連絡した／不要' : '送らない') + '</span></div>';
       return '<div class="fr" data-evekey="' + esc(x.key) + '">' + head + warn + hint + sent + note + body + btns + '</div>';
     }).join('') + (autos.length ? '<details class="frs" style="margin-top:8px;color:#718096"><summary style="cursor:pointer">表示していない件：' + autos.length + '件（日時が決まったばかり・2回目以降のお客様）</summary>'
       + autos.map(function(x, j) { return '<div style="margin-top:6px">' + esc(String(x.start).slice(11, 16)) + '　' + esc(x.name) + ' さん　<span style="color:#2B6CB0">' + esc((x.hint || []).join('・')) + '</span>　<span class="abtn" data-eveback="' + j + '" style="font-size:12px;padding:2px 8px;white-space:nowrap;display:inline-block">表示に戻す</span></div>'; }).join('') + '</details>' : '') + '</div>';
@@ -870,6 +873,9 @@ function eveBind(root) {
   Array.prototype.forEach.call(root.querySelectorAll('[data-evetext]'), function(el) { el.oninput = function() { var x = items[+el.getAttribute('data-evetext')]; if (x) x.edited = el.value; }; el.onclick = function(e) { e.stopPropagation(); }; });
   var autos = eveAutos_();
   Array.prototype.forEach.call(root.querySelectorAll('[data-eveback]'), function(el) { el.onclick = function(e) { e.stopPropagation(); eveMarkUI(autos[+el.getAttribute('data-eveback')], '戻す', ''); }; });
+  Array.prototype.forEach.call(root.querySelectorAll('[data-evecopy]'), function(el) { el.onclick = function(e) { e.stopPropagation(); var t = eveTextOf(items[+el.getAttribute('data-evecopy')]);
+    (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function() { toast('コピーしました。くらマのアプリに貼って送ってください'); }, function() { var ta = document.querySelector('[data-evetext="' + el.getAttribute('data-evecopy') + '"]'); if (ta) { ta.focus(); ta.select(); } toast('文面を選びました。長押しでコピーしてください'); }); }; });
+  Array.prototype.forEach.call(root.querySelectorAll('[data-evedone]'), function(el) { el.onclick = function(e) { e.stopPropagation(); var x = items[+el.getAttribute('data-evedone')]; eveMarkUI(x, '送った', eveTextOf(x)); }; });
   Array.prototype.forEach.call(root.querySelectorAll('[data-eveskip]'), function(el) { el.onclick = function(e) { e.stopPropagation(); eveMarkUI(items[+el.getAttribute('data-eveskip')], '送らない', ''); }; });
 }
 function eveTextOf(x) {
