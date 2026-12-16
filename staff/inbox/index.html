@@ -259,7 +259,7 @@
 <div id="thread">
   <div class="hdrwrap">
   <div class="hdr"><div class="back" id="back">‹</div><div><div class="nm" id="tName" title="タップで名前を変更（顧客リストに保存）" style="cursor:pointer">—</div><div class="sub"><span id="tSub"></span><span id="tNext" style="display:none;margin-left:0;color:#fff;background:rgba(255,255,255,.15);padding:1px 8px;border-radius:10px;font-size:12px;margin-top:3px;display:none"></span><span id="tNextArr" title="到着前の連絡の答えを記録（予定の題名に印が付き、作業報告にボタンが出ます）" style="display:none;margin-left:6px;color:#fff;background:rgba(255,255,255,.28);padding:1px 8px;border-radius:10px;font-size:12px;margin-top:3px;cursor:pointer"></span><span id="tRefresh" style="display:none;margin-left:8px;color:#fff;background:rgba(255,255,255,.18);border-radius:8px;padding:1px 7px;font-size:11px">更新中…</span></div><div class="sub" id="tSched" style="display:none;color:#FFE9B0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70vw;font-weight:700"></div><div class="sub" id="tMemo" style="display:none;color:#fff;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70vw;font-weight:500"></div><div class="sub" id="tOwn" style="display:none;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:70vw;font-weight:700"></div></div><a class="lnk" id="tCust" href="#" target="_blank" style="display:none">顧客管理</a></div>
-  <div class="actions"><span class="abtn ok" id="btnDone">対応済み</span><span class="abtn ok" id="btnCDone">対応済みにする</span><span class="abtn" id="btnCArrive" style="display:none">到着前の連絡</span><a class="abtn" id="btnCDeep" href="#" style="display:none">深掘りチャットを開く</a><span class="abtn" id="btnSched">予約送信</span><span class="abtn" id="btnPay" style="display:none">決済リンク</span><span class="abtn" id="btnMemo" style="display:none">メモ</span><span class="abtn" id="btnChange" style="display:none">予定変更・作成</span><span class="abtn" id="btnBook" style="display:none">予約登録</span><span class="abtn" id="btnCBook" style="display:none">予約登録（入力済み）</span><span class="abtn ok" id="btnCBook" style="display:none">予約登録</span><span class="abtn" id="btnCChange" style="display:none">訪問日時を変更</span><span class="abtn" id="btnLink" style="display:none">顧客リストに紐付け</span><span class="abtn" id="btnHand" style="display:none">回す</span><span class="abtn" id="btnOwnDone" style="display:none">済みにする</span></div>
+  <div class="actions"><span class="abtn ok" id="btnDone">対応済み</span><span class="abtn ok" id="btnCDone">対応済みにする</span><span class="abtn" id="btnCArrive" style="display:none">到着前の連絡</span><span class="abtn" id="btnLArrive" style="display:none">到着前の連絡</span><a class="abtn" id="btnCDeep" href="#" style="display:none">深掘りチャットを開く</a><span class="abtn" id="btnSched">予約送信</span><span class="abtn" id="btnPay" style="display:none">決済リンク</span><span class="abtn" id="btnMemo" style="display:none">メモ</span><span class="abtn" id="btnChange" style="display:none">予定変更・作成</span><span class="abtn" id="btnBook" style="display:none">予約登録</span><span class="abtn" id="btnCBook" style="display:none">予約登録（入力済み）</span><span class="abtn ok" id="btnCBook" style="display:none">予約登録</span><span class="abtn" id="btnCChange" style="display:none">訪問日時を変更</span><span class="abtn" id="btnLink" style="display:none">顧客リストに紐付け</span><span class="abtn" id="btnHand" style="display:none">回す</span><span class="abtn" id="btnOwnDone" style="display:none">済みにする</span></div>
   </div>
   <div id="workBar"></div>
   <div id="confirmBar" style="display:none;margin:8px 12px 0;padding:10px 12px;background:#F0FFF4;border:1px solid #38A169;border-radius:10px;font-size:13px;line-height:1.5;align-items:center;gap:10px;flex-wrap:wrap"><span id="confirmBarText" style="flex:1;min-width:160px"></span><a id="confirmBarLink" class="abtn ok" href="#" target="_blank" rel="noopener" style="text-decoration:none">施工確定する</a><span class="abtn" id="confirmBarClose">閉じる</span></div>
@@ -712,7 +712,7 @@ document.getElementById('confirmBarClose').onclick = function() { document.getEl
 function loadNextEvent(it) {
   var el = document.getElementById('tNext'); if (!el) return;
   el.textContent = ''; el.style.display = 'none';
-  var ea = document.getElementById('tNextArr'); if (ea) { ea.style.display = 'none'; ea.onclick = null; }
+  var ea = document.getElementById('btnLArrive'); if (ea) { ea.style.display = 'none'; ea.onclick = null; }
   var cb = document.getElementById('confirmBar'); if (cb) cb.style.display = 'none';
   if (!it || it.src === 'biz' || !it.customer || !it.customer.name) return;
   var target = it;
@@ -727,25 +727,47 @@ function loadNextEvent(it) {
     // 到着前の連絡の答え（2026-11-07）：LINEで受けた予約にも記録できるように
     var arr = (String(r.ev.title || '').match(/【要到着前の連絡：(電話|メッセージ)】/) || [])[1] || r.ev.arrival || '';
     if (ea) {
-      ea.textContent = arr ? '到着前の連絡：' + arr : '到着前の連絡：未記録（押して記録）';
+      ea.textContent = arr ? '到着前の連絡：' + arr : '到着前の連絡';
       ea.style.display = 'inline-block';
       ea.onclick = function() { lineArrivalSet(target, arr); };
     }
     if (m && (m[1] + '-' + m[2] + '-' + m[3]) === jstToday()) showConfirmBar(target, '本日の施工：' + when + (title ? '　' + title : '') + '。終わったら施工確定を', jstToday());
   }).catch(function() {});
 }
+// 到着前の連絡を選ぶ画面（2026-12-16）：番号入力をやめて、大きいボタン3つを1回押すだけにした
+function arrivalPick(o, cb) {
+  var ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:flex-end;justify-content:center';
+  var bx = document.createElement('div');
+  bx.style.cssText = 'background:#fff;width:100%;max-width:480px;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box;font-size:16px;color:#1a2b4c';
+  var h = '<div style="font-weight:700;font-size:17px;margin-bottom:4px">到着前の連絡はどうしますか？</div>';
+  if (o.cur) h += '<div style="font-size:14px;color:#555;margin-bottom:6px">いまの記録：' + esc(o.cur) + '</div>';
+  if (o.quote) h += '<div style="font-size:14px;background:#fff3cd;border-radius:8px;padding:8px 10px;margin:6px 0">お客様の答え' + (o.at ? '（' + esc(o.at) + '）' : '') + '：「' + esc(o.quote) + '」</div>';
+  var opts = [['電話', '着く前に電話する'], ['メッセージ', '着く前にメッセージを送る'], ['不要', '連絡しない（前日連絡でも聞き直さない）']];
+  opts.forEach(function(x) {
+    var on = o.cur === x[0];
+    h += '<button type="button" data-how="' + x[0] + '" style="display:block;width:100%;margin-top:10px;padding:14px 12px;border-radius:12px;border:2px solid ' + (on ? '#2f855a' : '#1a2b4c') + ';background:' + (on ? '#e6f4ea' : '#fff') + ';color:#1a2b4c;font-size:18px;font-weight:700;text-align:left;cursor:pointer">' + x[0] + (on ? '（いまの記録）' : '') + '<div style="font-size:13px;font-weight:400;color:#555;margin-top:2px">' + x[1] + '</div></button>';
+  });
+  h += '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px">'
+    + (o.cur ? '<button type="button" data-how="" style="background:none;border:none;color:#c53030;font-size:14px;padding:8px 0;cursor:pointer">記録を取り消す</button>' : '<span></span>')
+    + '<button type="button" data-close="1" style="background:none;border:1px solid #999;border-radius:8px;color:#333;font-size:15px;padding:8px 18px;cursor:pointer">閉じる</button></div>';
+  bx.innerHTML = h; ov.appendChild(bx); document.body.appendChild(ov);
+  ov.onclick = function(e) {
+    var b = e.target.closest ? e.target.closest('button') : null;
+    if (e.target === ov || (b && b.getAttribute('data-close'))) { ov.remove(); return; }
+    if (b && b.hasAttribute('data-how')) { ov.remove(); cb(b.getAttribute('data-how')); }
+  };
+}
 // LINEのお客様の次回の予定に到着前の連絡の答えを記録（2026-11-07）。題名の印・説明欄・予約一覧に入る
 function lineArrivalSet(it, cur) {
-  var a = window.prompt('次回の予定の「到着前の連絡」を番号で入れてください' + (cur ? '\n（いまの記録：' + cur + '）' : '') + '\n1：電話\n2：メッセージ\n3：不要（連絡しない・前日連絡で聞き直さない）\n0：取り消す（未記録に戻す）', cur === '電話' ? '1' : cur === 'メッセージ' ? '2' : cur === '不要' ? '3' : '1');
-  if (a === null) return;
-  var how = { '1': '電話', '2': 'メッセージ', '3': '不要', '0': '' }[String(a).trim()];
-  if (how === undefined) { alert('1、2、3、0のどれかを入れてください'); return; }
+  arrivalPick({ cur: cur }, function(how) {
   api({ op: 'lineArrivalSet', uid: it.uid, name: it.customer.name, how: how }).then(function(r) {
     if (!r || !r.ok) { alert((r && r.error) || '記録できませんでした'); return; }
     if (r.none) { alert('この予約の予定がカレンダーに見つかりません'); return; }
     toast(how ? '到着前の連絡：' + how + 'で記録しました' : '到着前の連絡の記録を取り消しました');
     if (CUR === it) loadNextEvent(it);
   }).catch(function(e) { alert('通信エラー: ' + ((e && e.message) || e)); });
+  });
 }
 // 予約フォームの予約（2026-11-05）：フォームの新規はChatworkにしか届かず、時刻なし（「午後」など）は【仮】の予定も作られないため、受信箱に出す。
 // 一覧の上＝未処理（カレンダー未登録・送信ステータス空）、トーク＝そのLINE IDの予約。見送りは予約一覧の送信ステータスに書く
@@ -2831,10 +2853,7 @@ document.getElementById('cbkAgain').onclick = function() { curamaBookingRegister
 document.getElementById('btnCArrive').onclick = function() {
   var it = CURC; if (!it) return;
   var h = it.arrivalHint, cur = it.arrivalSet || (h && h.how) || '';
-  var a = window.prompt((h && h.quote ? 'お客様の答え（' + (h.at || '') + '）：\n「' + h.quote + '」\n\n' : '') + '到着前の連絡を番号で入れてください\n1：電話\n2：メッセージ\n3：不要（連絡しない・前日連絡で聞き直さない）\n0：取り消す（未記録に戻す）', cur === '電話' ? '1' : cur === 'メッセージ' ? '2' : cur === '不要' ? '3' : '1');
-  if (a === null) return;
-  var how = { '1': '電話', '2': 'メッセージ', '3': '不要', '0': '' }[String(a).trim()];
-  if (how === undefined) { alert('1、2、3、0のどれかを入れてください'); return; }
+  arrivalPick({ cur: it.arrivalSet || '', quote: h && h.quote, at: h && h.at }, function(how) {
   api({ op: 'curamaArrivalSet', id: it.id, how: how }).then(function(r) {
     if (!r || !r.ok) { alert((r && r.error) || '記録できませんでした'); return; }
     if (r.none) { alert('この予約の予定がカレンダーに見つかりません。予約登録のあとにもう一度お願いします'); return; }
@@ -2842,6 +2861,7 @@ document.getElementById('btnCArrive').onclick = function() {
     it.arrivalSet = how || null; if (!how) it.arrivalHint = null;
     var cb2 = document.getElementById('btnCArrive'); cb2.textContent = how ? '到着前の連絡：' + how : '到着前の連絡'; cb2.style.background = '';
   }).catch(function(e) { alert('通信エラー: ' + ((e && e.message) || e)); });
+  });
 };
 document.getElementById('btnCDone').onclick = function() {
   var it = CURC; if (!it) return;
