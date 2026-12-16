@@ -2274,6 +2274,11 @@ function cpasteBox() {
     + '<label style="white-space:nowrap"><input type="checkbox" id="cpNewCust" checked> 初めてのお客様（当日確認の3つの質問を入れる）</label></div>'
     + '<div style="margin-top:8px"><button type="button" id="cpConfirm" style="' + btn + ';background:#2F855A;color:#fff">確定のメッセージを作る</button></div></div>'
     + '<div style="margin-top:12px;padding-top:10px;border-top:1px dashed #CBD5E0">'
+    + '<div style="font-weight:700;font-size:14px">🚗 到着前の連絡の返事が来たら</div>'
+    + '<div style="font-size:12px;color:#718096;margin-top:2px">「到着前のご連絡は必要でしょうか？」にお客様が答えたら、ここで記録します。お名前で予定を探して、電話／メッセージ／不要を押すだけです</div>'
+    + '<div style="display:flex;gap:6px;margin-top:6px"><input id="cpArrName" style="' + inp + ';margin-top:0;flex:1 1 auto" placeholder="お名前（名字だけでOK）"><button type="button" id="cpArrFind" style="' + btn + ';background:#fff;color:#003B8B;border:1.5px solid #003B8B;white-space:nowrap">予定を探す</button></div>'
+    + '<div id="cpArrList" style="margin-top:6px"></div></div>'
+    + '<div style="margin-top:12px;padding-top:10px;border-top:1px dashed #CBD5E0">'
     + '<div style="font-weight:700;font-size:14px">🔁 判断が要るとき（適合・料金表にない金額・不具合など）</div>'
     + '<input id="cpQ" style="' + inp + '" placeholder="聞きたいこと（例：N-BOX JF3に前後ドラレコは付く？）">'
     + '<div style="margin-top:8px">'
@@ -2281,6 +2286,38 @@ function cpasteBox() {
     + '<div style="font-size:12px;color:#718096;margin-top:4px">貼ったやりとりの最後の部分・聞きたいこと・いまの下書きが、Chatworkの2人のルームに届きます</div></div>';
   CPASTE_EL = d;
   function v(id) { return document.getElementById(id); }
+  // くらマのお客様の到着前の連絡（2026-12-16）：名前で予定を探し、選ぶ画面（電話／メッセージ／不要）で記録。Chatworkに書かなくてよくなった
+  function arrFind() {
+    var nm = v('cpArrName').value.trim() || v('cpName').value.trim(), box = v('cpArrList');
+    if (!nm) { alert('お名前を入れてください'); return; }
+    v('cpArrName').value = nm;
+    box.innerHTML = '<div style="font-size:13px;color:#718096">探しています…</div>';
+    api({ op: 'arrivalFindCurama', name: nm }).then(function(r) {
+      if (!r || !r.ok) { box.innerHTML = ''; alert((r && r.error) || '探せませんでした'); return; }
+      if (!r.events.length) { box.innerHTML = '<div style="font-size:13px;color:#C05621">これから60日の予定に「' + esc(nm) + '」さんが見つかりません。予約登録がまだなら、先に登録してください</div>'; return; }
+      box.innerHTML = r.events.map(function(e, i) {
+        var m = String(e.start).match(/^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}:\d{2})/), when = e.start;
+        if (m) when = (+m[2]) + '/' + (+m[3]) + '(' + '日月火水木金土'.charAt(new Date(+m[1], +m[2] - 1, +m[3]).getDay()) + ') ' + m[4];
+        var t = String(e.title).replace(/【(?:要?到着前の連絡|着前)[：:][^】]*】/g, '');
+        return '<div style="border:1px solid #CBD5E0;border-radius:8px;padding:8px;margin-top:6px;font-size:14px"><b>' + esc(when) + '</b>　' + esc(t.slice(0, 40))
+          + '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px"><span style="font-size:13px;color:' + (e.arrival ? '#2F855A' : '#718096') + '">到着前の連絡：' + esc(e.arrival || '未記録') + '</span>'
+          + '<button type="button" data-arri="' + i + '" style="' + btn + ';background:#2F855A;color:#fff;white-space:nowrap">' + (e.arrival ? '記録を変える' : '記録する') + '</button></div></div>';
+      }).join('');
+      Array.prototype.forEach.call(box.querySelectorAll('[data-arri]'), function(b) { b.onclick = function() {
+        var e = r.events[+b.getAttribute('data-arri')];
+        arrivalPick({ cur: e.arrival || '' }, function(how) {
+          b.textContent = '記録中…'; b.disabled = true;
+          api({ op: 'arrivalSetCurama', name: nm, cal: e.cal, ev: e.id, how: how }).then(function(r2) {
+            if (!r2 || !r2.ok) { b.disabled = false; b.textContent = '記録する'; alert((r2 && r2.error) || '記録できませんでした'); return; }
+            toast(how ? '到着前の連絡：' + how + 'で記録しました' : '到着前の連絡の記録を取り消しました');
+            arrFind();
+          }).catch(function(er) { b.disabled = false; b.textContent = '記録する'; alert('通信エラー: ' + ((er && er.message) || er)); });
+        });
+      }; });
+    }).catch(function(er) { box.innerHTML = ''; alert('通信エラー: ' + ((er && er.message) || er)); });
+  }
+  d.querySelector('#cpArrFind').onclick = arrFind;
+  d.querySelector('#cpArrName').onkeydown = function(e) { if (e.key === 'Enter' && !e.isComposing) arrFind(); };
   d.querySelector('#cpGen').onclick = function() {
     var b = this, text = v('cpText').value.trim();
     if (!text) { alert('くらマのやりとりを貼ってください'); return; }
