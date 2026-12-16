@@ -816,7 +816,9 @@ function eveOpen(x) { return !(x.mark && x.mark.state !== '戻す'); }
 function eveBoxHtml() {
   if (!EVE || !EVE.items) return '';
   var items = EVE.items.filter(eveOpen);
-  if (!items.length) return '';
+  // 自動で送らない扱いにした件（2026-12-16 吉永さん：予約が入ったばかり・2回目以降は出さず、1行に畳む）
+  var autos = eveAutos_();
+  if (!items.length && !autos.length) return '';
   var dd = EVE.date.split('-'), dw = '日月火水木金土'.charAt(new Date(+dd[0], +dd[1] - 1, +dd[2]).getDay());
   var todo = items.filter(function(x) { return !x.sentToday; }).length;
   return '<div class="frbox evebox"><div class="frh">今日送る予約確認（明日 ' + (+dd[1]) + '/' + (+dd[2]) + '(' + dw + ') のお客様へ）　' + (todo ? 'まだ ' + todo + '件' : '残りは送信済みの確認だけ') + '</div>'
@@ -824,8 +826,8 @@ function eveBoxHtml() {
       var ch = x.channel === 'curama' ? 'くらマ' : x.channel === 'line' ? 'LINE' : '送り先なし';
       var head = '<b>' + esc(String(x.start).slice(11, 16)) + '　' + esc(x.name) + ' さん</b>　<span class="tag ' + (x.channel === 'none' ? 't-new' : 't-biz') + '">' + ch + '</span> <span class="frs">担当：' + esc((x.staff || []).join('・')) + '</span>';
       var warn = (x.warn || []).map(function(w) { return '<div class="frs" style="color:#C05621">⚠ ' + esc(w) + '</div>'; }).join('');
-      // 送らなくて大丈夫の印（2026-12-16）：日時が決まったばかり・2回目以降。文面は畳んで「送らない」を前に出す
-      var hint = (x.hint && x.hint.length) ? '<div class="frs" style="color:#2B6CB0;font-weight:700;margin-top:2px">💡 送らなくて大丈夫：' + esc(x.hint.join('・')) + '</div>' : '';
+      // 印（2026-12-16）：日時が決まったばかり・2回目以降。ふだんは自動で畳む。「表示に戻す」で出したときは理由を添え、文面は畳んでおく
+      var hint = (x.hint && x.hint.length) ? '<div class="frs" style="color:#2B6CB0;font-weight:700;margin-top:2px">💡 ' + esc(x.hint.join('・')) + '</div>' : '';
       var sent = x.sentToday ? '<div class="frs" style="color:#2F855A">今日すでに「明日」を含む文を送っています。予約確認を送った件なら「送らない」で閉じてください</div>' : '';
       var note = x.note ? '<details style="margin-top:4px"><summary class="frs" style="cursor:pointer">予定の説明欄を見る</summary><div class="frs" style="white-space:pre-wrap">' + esc(x.note) + '</div></details>' : '';
       var body = (x.channel === 'none' || x.sentToday || hint)
@@ -835,13 +837,17 @@ function eveBoxHtml() {
         + (x.channel !== 'none' ? '<span class="abtn ok" data-evesend="' + i + '">' + ch + 'で送る</span>' : '')
         + '<span class="abtn" data-eveskip="' + i + '">' + (x.channel === 'none' ? '電話などで連絡した／不要' : '送らない') + '</span></div>';
       return '<div class="fr" data-evekey="' + esc(x.key) + '">' + head + warn + hint + sent + note + body + btns + '</div>';
-    }).join('') + '</div>';
+    }).join('') + (autos.length ? '<details class="frs" style="margin-top:8px;color:#718096"><summary style="cursor:pointer">表示していない件：' + autos.length + '件（予約が入ったばかり・2回目以降のお客様）</summary>'
+      + autos.map(function(x, j) { return '<div style="margin-top:6px">' + esc(String(x.start).slice(11, 16)) + '　' + esc(x.name) + ' さん　<span style="color:#2B6CB0">' + esc((x.hint || []).join('・')) + '</span>　<span class="abtn" data-eveback="' + j + '" style="font-size:12px;padding:2px 8px">表示に戻す</span></div>'; }).join('') + '</details>' : '') + '</div>';
 }
+function eveAutos_() { return (EVE && EVE.items || []).filter(function(x) { return x.autoSkip && x.mark && x.mark.state === '送らない'; }); }
 function eveBind(root) {
   if (!EVE) return;
   var items = EVE.items.filter(eveOpen);
   Array.prototype.forEach.call(root.querySelectorAll('[data-evesend]'), function(el) { el.onclick = function(e) { e.stopPropagation(); eveSend(items[+el.getAttribute('data-evesend')], el); }; });
   Array.prototype.forEach.call(root.querySelectorAll('[data-evetext]'), function(el) { el.oninput = function() { var x = items[+el.getAttribute('data-evetext')]; if (x) x.edited = el.value; }; el.onclick = function(e) { e.stopPropagation(); }; });
+  var autos = eveAutos_();
+  Array.prototype.forEach.call(root.querySelectorAll('[data-eveback]'), function(el) { el.onclick = function(e) { e.stopPropagation(); eveMarkUI(autos[+el.getAttribute('data-eveback')], '戻す', ''); }; });
   Array.prototype.forEach.call(root.querySelectorAll('[data-eveskip]'), function(el) { el.onclick = function(e) { e.stopPropagation(); eveMarkUI(items[+el.getAttribute('data-eveskip')], '送らない', ''); }; });
 }
 function eveTextOf(x) {
@@ -854,7 +860,7 @@ function eveMarkUI(x, state, text) {
   x.mark = { state: state }; renderList();
   api({ op:'eveMark', date: EVE.date, key: x.key, state: state, name: x.name, channel: x.channel, text: text || '' }).then(function(r) {
     if (!r || !r.ok) { x.mark = null; renderList(); alert((r && r.error) || '記録できませんでした'); return; }
-    toast(state === '送った' ? '送って記録しました' : '送らないで閉じました');
+    toast(state === '送った' ? '送って記録しました' : state === '戻す' ? '表示に戻しました' : '送らないで閉じました');
   }).catch(function() { x.mark = null; renderList(); toast('通信に失敗したので戻しました'); });
 }
 function eveSend(x, btn) {
