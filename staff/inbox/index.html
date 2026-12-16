@@ -861,7 +861,15 @@ function eveBoxHtml() {
         + (man ? '<span class="abtn" data-evecopy="' + i + '">① 文面をコピー</span><span class="abtn ok" data-evedone="' + i + '">② くらマのアプリで送った</span>' : '')
         + (x.channel !== 'none' ? '<span class="abtn ok" data-evesend="' + i + '">' + ch + 'で送る</span>' : '')
         + '<span class="abtn" data-eveskip="' + i + '">' + (x.channel === 'none' && !man ? '電話などで連絡した／不要' : '送らない') + '</span></div>';
-      return '<div class="fr" data-evekey="' + esc(x.key) + '">' + head + warn + hint + sent + note + body + btns + '</div>';
+      // くらマの件で到着前の連絡が未記録なら、ここで記録できるように（2026-12-16）。アプリでやりとりを開いたついでに答えが見えたら押す。押すと下書きの聞き直しの文を消す
+      var arr = '';
+      if ((man || x.channel === 'curama') && /^RES\d{6,}$/.test(String(x.target || ''))) {
+        arr = x.arrival
+          ? '<div class="frs" style="margin-top:6px;color:#2F855A">到着前の連絡：' + esc(x.arrival) + '（記録済み）</div>'
+          : '<div style="margin-top:8px;padding:8px;border:1px dashed #DD6B20;border-radius:8px;background:#fff"><div class="frs" style="color:#C05621;font-weight:700">到着前の連絡：未記録</div><div class="frs">くらマのやりとりにお客様の答えがあれば押してください（押すと、下書きの「到着前のご連絡は必要でしょうか？」を消します）。答えが無ければ押さずに、そのまま送って聞き直します</div>'
+            + '<div class="frb" style="margin-top:4px">' + ['電話', 'メッセージ', '不要'].map(function(h) { return '<span class="abtn" data-evearr="' + i + '" data-how="' + h + '">' + h + '</span>'; }).join('') + '</div></div>';
+      }
+      return '<div class="fr" data-evekey="' + esc(x.key) + '">' + head + warn + hint + sent + note + body + arr + btns + '</div>';
     }).join('') + (autos.length ? '<details class="frs" style="margin-top:8px;color:#718096"><summary style="cursor:pointer">表示していない件：' + autos.length + '件（日時が決まったばかり・2回目以降のお客様）</summary>'
       + autos.map(function(x, j) { return '<div style="margin-top:6px">' + esc(String(x.start).slice(11, 16)) + '　' + esc(x.name) + ' さん　<span style="color:#2B6CB0">' + esc((x.hint || []).join('・')) + '</span>　<span class="abtn" data-eveback="' + j + '" style="font-size:12px;padding:2px 8px;white-space:nowrap;display:inline-block">表示に戻す</span></div>'; }).join('') + '</details>' : '') + '</div>';
 }
@@ -873,6 +881,18 @@ function eveBind(root) {
   Array.prototype.forEach.call(root.querySelectorAll('[data-evetext]'), function(el) { el.oninput = function() { var x = items[+el.getAttribute('data-evetext')]; if (x) x.edited = el.value; }; el.onclick = function(e) { e.stopPropagation(); }; });
   var autos = eveAutos_();
   Array.prototype.forEach.call(root.querySelectorAll('[data-eveback]'), function(el) { el.onclick = function(e) { e.stopPropagation(); eveMarkUI(autos[+el.getAttribute('data-eveback')], '戻す', ''); }; });
+  Array.prototype.forEach.call(root.querySelectorAll('[data-evearr]'), function(el) { el.onclick = function(e) {
+    e.stopPropagation(); var x = items[+el.getAttribute('data-evearr')], how = el.getAttribute('data-how'); if (!x) return;
+    el.textContent = '記録中…'; el.style.pointerEvents = 'none';
+    api({ op: 'arrivalSetRes', res: x.target, how: how }).then(function(r) {
+      if (!r || !r.ok || r.none) { el.textContent = how; el.style.pointerEvents = ''; alert((r && r.error) || (r && r.none ? 'この予約の予定が見つかりません' : '記録できませんでした')); return; }
+      var cur = eveTextOf(x);
+      x.arrival = how;
+      x.edited = cur.replace(/\n*■ 到着前のご連絡\n[^\n]*\n[^\n]*/, '');
+      toast('到着前の連絡：' + how + 'で記録しました。下書きの聞き直しの文を消しました');
+      renderList();
+    }).catch(function(er) { el.textContent = how; el.style.pointerEvents = ''; alert('通信エラー: ' + ((er && er.message) || er)); });
+  }; });
   Array.prototype.forEach.call(root.querySelectorAll('[data-evecopy]'), function(el) { el.onclick = function(e) { e.stopPropagation(); var t = eveTextOf(items[+el.getAttribute('data-evecopy')]);
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function() { toast('コピーしました。くらマのアプリに貼って送ってください'); }, function() { var ta = document.querySelector('[data-evetext="' + el.getAttribute('data-evecopy') + '"]'); if (ta) { ta.focus(); ta.select(); } toast('文面を選びました。長押しでコピーしてください'); }); }; });
   Array.prototype.forEach.call(root.querySelectorAll('[data-evedone]'), function(el) { el.onclick = function(e) { e.stopPropagation(); var x = items[+el.getAttribute('data-evedone')]; eveMarkUI(x, '送った', eveTextOf(x)); }; });
@@ -2259,6 +2279,7 @@ function cpasteBox() {
     + '<div style="margin-top:6px;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 16px"><label style="white-space:nowrap"><input type="checkbox" id="cpFirst"> 最初の返信（名乗りを入れる）</label><label style="white-space:nowrap"><input type="checkbox" id="cpBooked"> 予約済み</label></div>'
     + '<input id="cpIntent" style="' + inp + '" placeholder="どう返したいか（例：14日午前で提案）">'
     + '<div style="margin-top:8px"><button type="button" id="cpGen" style="' + btn + ';background:#fff;color:#003B8B;border:1.5px solid #003B8B">下書きを作り直す</button></div>'
+    + '<div id="cpArrHint"></div>'
     + '<div id="cpWarn" style="display:none;margin-top:8px;padding:8px;background:#FFF5F5;color:#C53030;border-radius:6px;font-size:14px"></div>'
     + '<textarea id="cpOut" rows="8" style="' + inp + ';display:none" placeholder="下書き（直してからコピー）"></textarea>'
     + '<div id="cpOutBtns" style="display:none;margin-top:8px;gap:8px;flex-wrap:wrap"><button type="button" id="cpCopy" style="' + btn + ';background:#2F855A;color:#fff">コピーする</button>'
@@ -2317,9 +2338,53 @@ function cpasteBox() {
     }).catch(function(er) { box.innerHTML = ''; alert('通信エラー: ' + ((er && er.message) || er)); });
   }
   d.querySelector('#cpArrFind').onclick = arrFind;
+  // スクショ・貼ったやりとりに到着前の連絡の答えがあれば、予定を探してカードを出す（2026-12-16）。押すのは承認ボタン1回
+  function whenOf(st) {
+    var m = String(st).match(/^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}:\d{2})/);
+    return m ? (+m[2]) + '/' + (+m[3]) + '(' + '日月火水木金土'.charAt(new Date(+m[1], +m[2] - 1, +m[3]).getDay()) + ') ' + m[4] : st;
+  }
+  function arrHint(text) {
+    var box = v('cpArrHint'); if (!box) return; box.innerHTML = '';
+    if (!text || !/到着前|着く前|事前/.test(text)) return;
+    var nm = v('cpName').value.trim();
+    api({ op: 'arrivalPasteHint', text: text, name: nm }).then(function(r) {
+      if (!r || !r.ok || !r.hint || v('cpText').value.trim() !== text) return;
+      var h = r.hint, evs = r.events || [];
+      var html = '<div style="margin-top:10px;border:2px solid #2F855A;border-radius:10px;padding:10px;background:#F0FFF4;font-size:14px">'
+        + '<div style="font-weight:700">🚗 到着前の連絡の答えがありました</div>'
+        + '<div style="margin-top:4px">お客様の文：「' + esc(h.quote) + '」</div>'
+        + '<div style="margin-top:2px">読み取り：<b>' + esc(h.how || '決まらない（選んでください）') + '</b></div>'
+        + (h.note ? '<div style="margin-top:2px;color:#C05621">' + esc(h.note) + '</div>' : '');
+      if (!evs.length) html += '<div style="margin-top:6px;color:#C05621">' + (nm ? 'これから60日の予定に「' + esc(nm) + '」さんが見つかりません。予約登録がまだなら、登録してから下の「🚗 到着前の連絡の返事が来たら」で記録してください' : 'お名前が読み取れませんでした。お名前の欄に入れて、もう一度「下書きを作り直す」を押してください') + '</div>';
+      else {
+        html += '<div style="margin-top:6px">予定：' + (evs.length === 1 ? '<b>' + esc(whenOf(evs[0].start)) + '</b>　' + esc(evs[0].title.replace(/【(?:要?到着前の連絡|着前)[：:][^】]*】/g, '').slice(0, 30))
+          : '<select id="cpArrEv" style="font-size:14px;padding:4px;max-width:100%">' + evs.map(function(e, i) { return '<option value="' + i + '">' + esc(whenOf(e.start) + '　' + e.title.replace(/【[^】]*】/g, '').slice(0, 24)) + '</option>'; }).join('') + '</select>') + '</div>';
+        var cur = evs.length === 1 ? evs[0].arrival : '';
+        if (cur && cur === h.how) html += '<div style="margin-top:6px;color:#2F855A;font-weight:700">記録済み：' + esc(cur) + '（押すことはありません）</div>';
+        else html += (cur ? '<div style="margin-top:4px;color:#718096">いまの記録：' + esc(cur) + '</div>' : '')
+          + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">'
+          + (h.how ? '<button type="button" id="cpArrOk" style="' + btn + ';background:#2F855A;color:#fff">「' + esc(h.how) + '」で記録する</button><button type="button" id="cpArrOther" style="' + btn + ';background:#fff;color:#2D3748;border:1px solid #A0AEC0">ほかを選ぶ</button>'
+            : '<button type="button" id="cpArrOther" style="' + btn + ';background:#2F855A;color:#fff">選んで記録する</button>') + '</div>';
+      }
+      box.innerHTML = html + '</div>';
+      var pickEv = function() { var s2 = v('cpArrEv'); return evs[s2 ? +s2.value : 0]; };
+      var save = function(how) {
+        var e = pickEv();
+        box.querySelectorAll('button').forEach(function(x) { x.disabled = true; });
+        api({ op: 'arrivalSetCurama', name: nm, cal: e.cal, ev: e.id, how: how }).then(function(r2) {
+          if (!r2 || !r2.ok) { box.querySelectorAll('button').forEach(function(x) { x.disabled = false; }); alert((r2 && r2.error) || '記録できませんでした'); return; }
+          toast(how ? '到着前の連絡：' + how + 'で記録しました' : '到着前の連絡の記録を取り消しました');
+          box.innerHTML = '<div style="margin-top:10px;border:1px solid #9AE6B4;border-radius:10px;padding:8px 10px;background:#F0FFF4;font-size:14px;color:#2F855A;font-weight:700">🚗 ' + esc(nm) + 'さん（' + esc(whenOf(e.start)) + '）の到着前の連絡：' + esc(how || '未記録') + 'で記録しました</div>';
+        }).catch(function(er) { box.querySelectorAll('button').forEach(function(x) { x.disabled = false; }); alert('通信エラー: ' + ((er && er.message) || er)); });
+      };
+      var ok = v('cpArrOk'); if (ok) ok.onclick = function() { save(h.how); };
+      var ot = v('cpArrOther'); if (ot) ot.onclick = function() { var e = pickEv(); arrivalPick({ cur: e.arrival || '', quote: h.quote }, save); };
+    }).catch(function() {});
+  }
   d.querySelector('#cpArrName').onkeydown = function(e) { if (e.key === 'Enter' && !e.isComposing) arrFind(); };
   d.querySelector('#cpGen').onclick = function() {
     var b = this, text = v('cpText').value.trim();
+    arrHint(text);
     if (!text) { alert('くらマのやりとりを貼ってください'); return; }
     b.disabled = true; b.textContent = '作成中…';
     api({ op: 'curamaPasteDraft', text: text, name: v('cpName').value.trim(), service: v('cpSvc').value.trim(), intent: v('cpIntent').value.trim(), first: v('cpFirst').checked ? 1 : 0, booked: v('cpBooked').checked ? 1 : 0 }).then(function(r) {
@@ -2427,7 +2492,7 @@ function cpasteBox() {
     else { o.select(); try { document.execCommand('copy'); } catch (e) {} done(); }
   };
   // 次の件へ・別のお客様（2026-12-13）：前の人の文が残ったままスクショを入れると後ろに足されて混ざるので、上にも同じボタンを置く
-  function cpClearAll() {
+  function cpClearAll() { var ah = document.getElementById('cpArrHint'); if (ah) ah.innerHTML = '';
     var has = ['cpText', 'cpName', 'cpSvc', 'cpIntent', 'cpOut', 'cpQ'].some(function(id) { return v(id).value.trim(); });
     if (has && !confirm('入っている文と下書きを全部消して、別のお客様に進みますか？')) return;
     ['cpText', 'cpName', 'cpSvc', 'cpIntent', 'cpOut', 'cpQ'].forEach(function(id) { v(id).value = ''; });
