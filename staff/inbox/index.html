@@ -853,7 +853,7 @@ function eveBoxHtml() {
       // 印（2026-12-16）：日時が決まったばかり・2回目以降。ふだんは自動で畳む。「表示に戻す」で出したときは理由を添え、文面は畳んでおく
       var hint = (x.hint && x.hint.length) ? '<div class="frs" style="color:#2B6CB0;font-weight:700;margin-top:2px">💡 ' + esc(x.hint.join('・')) + '</div>' : '';
       var sent = x.sentToday ? '<div class="frs" style="color:#2F855A">今日すでに「明日」を含む文を送っています。予約確認を送った件なら「送らない」で閉じてください</div>' : '';
-      var note = x.note ? '<details style="margin-top:4px"><summary class="frs" style="cursor:pointer">予定の説明欄を見る</summary><div class="frs" style="white-space:pre-wrap">' + esc(x.note) + '</div></details>' : '';
+      var note = x.note ? '<details style="margin-top:4px"><summary class="frs" style="cursor:pointer">予約の記録を見る（下書きと見比べる）</summary><div class="frs" style="white-space:pre-wrap">' + esc(x.note) + '</div></details>' : '';
       var body = ((x.channel === 'none' && !man) || x.sentToday || hint)
         ? '<details style="margin-top:4px"><summary class="frs" style="cursor:pointer">文面を見る</summary><textarea data-evetext="' + i + '" rows="12" style="width:100%;font-size:14px;padding:8px;border:1px solid #CBD5E0;border-radius:8px;margin-top:4px">' + esc(x.edited || x.draft) + '</textarea></details>'
         : '<textarea data-evetext="' + i + '" rows="12" style="width:100%;font-size:14px;padding:8px;border:1px solid #CBD5E0;border-radius:8px;margin-top:6px">' + esc(x.edited || x.draft) + '</textarea>';
