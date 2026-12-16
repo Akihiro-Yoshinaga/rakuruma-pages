@@ -838,7 +838,7 @@ function eveBoxHtml() {
         + '<span class="abtn" data-eveskip="' + i + '">' + (x.channel === 'none' ? '電話などで連絡した／不要' : '送らない') + '</span></div>';
       return '<div class="fr" data-evekey="' + esc(x.key) + '">' + head + warn + hint + sent + note + body + btns + '</div>';
     }).join('') + (autos.length ? '<details class="frs" style="margin-top:8px;color:#718096"><summary style="cursor:pointer">表示していない件：' + autos.length + '件（予約が入ったばかり・2回目以降のお客様）</summary>'
-      + autos.map(function(x, j) { return '<div style="margin-top:6px">' + esc(String(x.start).slice(11, 16)) + '　' + esc(x.name) + ' さん　<span style="color:#2B6CB0">' + esc((x.hint || []).join('・')) + '</span>　<span class="abtn" data-eveback="' + j + '" style="font-size:12px;padding:2px 8px">表示に戻す</span></div>'; }).join('') + '</details>' : '') + '</div>';
+      + autos.map(function(x, j) { return '<div style="margin-top:6px">' + esc(String(x.start).slice(11, 16)) + '　' + esc(x.name) + ' さん　<span style="color:#2B6CB0">' + esc((x.hint || []).join('・')) + '</span>　<span class="abtn" data-eveback="' + j + '" style="font-size:12px;padding:2px 8px;white-space:nowrap;display:inline-block">表示に戻す</span></div>'; }).join('') + '</details>' : '') + '</div>';
 }
 function eveAutos_() { return (EVE && EVE.items || []).filter(function(x) { return x.autoSkip && x.mark && x.mark.state === '送らない'; }); }
 function eveBind(root) {
