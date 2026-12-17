@@ -829,7 +829,7 @@ function loadEve(force) {
   EVE_AT = Date.now();
   api({ op:'eveList' }).then(function(r) {
     if (!r || !r.ok || !Array.isArray(r.items)) { EVE_AT = 0; return; }
-    if (EVE && EVE.date === r.date) r.items.forEach(function(x) { var o = EVE.items.filter(function(y) { return y.key === x.key; })[0]; if (o && o.edited) x.edited = o.edited; if (o && o.mark && !x.mark) x.mark = o.mark; });
+    if (EVE && EVE.date === r.date) r.items.forEach(function(x) { var o = EVE.items.filter(function(y) { return y.key === x.key; })[0]; if (o && o.edited) x.edited = o.edited; if (o && o.mark && !x.mark) x.mark = o.mark; if (o) { x._handOpen = o._handOpen; x._handMemo = o._handMemo; if (o._handed && x.mark && x.mark.state === '送らない') x._handed = o._handed; } });
     EVE = r;
     if (document.getElementById('list').style.display !== 'none' && (TAB === 'all' || TAB === 'need')) renderList();
   }).catch(function() { EVE_AT = 0; });
@@ -850,6 +850,8 @@ function eveBoxHtml() {
       var ch = x.channel === 'curama' ? 'くらマ' : x.channel === 'line' ? 'LINE' : man ? 'くらマ（アプリから送る）' : '送り先なし';
       var head = '<b>' + esc(String(x.start).slice(11, 16)) + '　' + esc(x.name) + ' さん</b>　<span class="tag ' + (x.channel === 'none' && !man ? 't-new' : 't-biz') + '">' + ch + '</span> <span class="frs">担当：' + esc((x.staff || []).join('・')) + '</span>';
       var warn = (x.warn || []).map(function(w) { return '<div class="frs" style="color:#C05621">⚠ ' + esc(w) + '</div>'; }).join('');
+      // 下書きの「■ お伺いする場所」の下が空（予定に住所が無い）なら、送る前に気づけるように（2026-12-17 平川さん「住所が記載されていません」）
+      if (/■ お伺いする場所\n[ 　\t]*(\n|$)/.test(String(x.edited || x.draft || ''))) warn += '<div class="frs" style="color:#C05621;font-weight:700">' + (ME === '吉永' ? '⚠ 下書きに住所が入っていません。カレンダーの予定の場所を直してから送ってください' : '⚠ 下書きに住所が入っていません。送らずに「吉永さんに回す」→「住所が無い・違う」を押してください') + '</div>';
       // 印（2026-12-16）：日時が決まったばかり・2回目以降。ふだんは自動で畳む。「表示に戻す」で出したときは理由を添え、文面は畳んでおく
       var hint = (x.hint && x.hint.length) ? '<div class="frs" style="color:#2B6CB0;font-weight:700;margin-top:2px">💡 ' + esc(x.hint.join('・')) + '</div>' : '';
       var sent = x.sentToday ? '<div class="frs" style="color:#2F855A">今日すでに「明日」を含む文を送っています。予約確認を送った件なら「送らない」で閉じてください</div>' : '';
@@ -861,12 +863,13 @@ function eveBoxHtml() {
         + (man ? '<span class="abtn" data-evecopy="' + i + '">① 文面をコピー</span><span class="abtn ok" data-evedone="' + i + '">② くらマのアプリで送った</span>' : '')
         + (x.channel !== 'none' ? '<span class="abtn ok" data-evesend="' + i + '">' + ch + 'で送る</span>' : '')
         + '<span class="abtn" data-eveskip="' + i + '">' + (x.channel === 'none' && !man ? '電話などで連絡した／不要' : '送らない') + '</span>'
-        + '<span class="abtn" data-evehand="' + i + '" style="border-color:#DD6B20;color:#C05621">吉永さんに回す</span></div>'
-        // 吉永さんに回す（2026-12-17）：理由を選ぶと、Chatworkで吉永さんに届き、この件は閉じる
-        + '<div data-evehandbox="' + i + '" style="display:none;margin-top:6px;padding:8px;border:1px dashed #DD6B20;border-radius:8px;background:#fff">'
-        + '<div class="frs" style="color:#C05621;font-weight:700">なぜ回しますか？（押すと吉永さんに届いて、この件は閉じます）</div>'
-        + '<input data-evehandmemo="' + i + '" placeholder="ひとこと（なくても大丈夫）" style="width:100%;font-size:14px;padding:6px 8px;border:1px solid #CBD5E0;border-radius:6px;margin-top:4px">'
-        + '<div class="frb" style="margin-top:4px">' + ['住所が無い・違う', '送り先が無い（電話など）', 'くらマで見当たらない', 'その他'].map(function(h) { return '<span class="abtn" data-evehandgo="' + i + '" data-why="' + h + '">' + h + '</span>'; }).join('') + '</div></div>';
+        + (ME === '吉永' ? '' : '<span class="abtn" data-evehand="' + i + '" style="border-color:#DD6B20;color:#C05621">吉永さんに回す</span>') + '</div>'
+        // 吉永さんに回す（2026-12-17）：理由を選ぶと、Chatworkで吉永さんに届き、この件は閉じる。吉永さん本人の画面には出さない。
+        // 一覧は90秒ごとに描き直すので、開いた欄と書きかけのメモは件（x）に持たせて保つ
+        + (ME === '吉永' ? '' : '<div data-evehandbox="' + i + '" style="display:' + (x._handOpen ? '' : 'none') + ';margin-top:6px;padding:8px;border:1px dashed #DD6B20;border-radius:8px;background:#fff">'
+        + '<div class="frs" style="color:#C05621;font-weight:700">なぜ回しますか？　理由を押すと吉永さんに届いて、この件は閉じます</div>'
+        + '<input data-evehandmemo="' + i + '" value="' + esc(x._handMemo || '') + '" placeholder="ひとこと（なくても大丈夫）" style="width:100%;font-size:16px;padding:6px 8px;border:1px solid #CBD5E0;border-radius:6px;margin-top:4px">'
+        + '<div class="frb" style="margin-top:4px">' + ['住所が無い・違う', '送り先が無い（電話など）', 'くらマで見当たらない', 'その他'].map(function(h) { return '<span class="abtn" data-evehandgo="' + i + '" data-why="' + h + '">' + h + '</span>'; }).join('') + '</div></div>');
       // くらマの件で到着前の連絡が未記録なら、ここで記録できるように（2026-12-16）。アプリでやりとりを開いたついでに答えが見えたら押す。押すと下書きの聞き直しの文を消す
       var arr = '';
       if ((man || x.channel === 'curama') && /^RES\d{6,}$/.test(String(x.target || ''))) {
@@ -876,8 +879,15 @@ function eveBoxHtml() {
             + '<div class="frb" style="margin-top:4px">' + ['電話', 'メッセージ', '不要'].map(function(h) { return '<span class="abtn" data-evearr="' + i + '" data-how="' + h + '">' + h + '</span>'; }).join('') + '</div></div>';
       }
       return '<div class="fr" data-evekey="' + esc(x.key) + '">' + head + warn + hint + sent + note + body + arr + btns + '</div>';
-    }).join('') + (autos.length ? '<details class="frs" style="margin-top:8px;color:#718096"><summary style="cursor:pointer">表示していない件：' + autos.length + '件（日時が決まったばかり・2回目以降のお客様）</summary>'
+    }).join('') + eveHandedHtml_() + (autos.length ? '<details class="frs" style="margin-top:8px;color:#718096"><summary style="cursor:pointer">表示していない件：' + autos.length + '件（日時が決まったばかり・2回目以降のお客様）</summary>'
       + autos.map(function(x, j) { return '<div style="margin-top:6px">' + esc(String(x.start).slice(11, 16)) + '　' + esc(x.name) + ' さん　<span style="color:#2B6CB0">' + esc((x.hint || []).join('・')) + '</span>　<span class="abtn" data-eveback="' + j + '" style="font-size:12px;padding:2px 8px;white-space:nowrap;display:inline-block">表示に戻す</span></div>'; }).join('') + '</details>' : '') + '</div>';
+}
+// 吉永さんに回した件（2026-12-17）：閉じたあとも1行で出し、押し間違いを取り消せるように
+function eveHanded_() { return (EVE && EVE.items || []).filter(function(x) { return (x.handoff || x._handed) && x.mark && x.mark.state === '送らない'; }); }
+function eveHandedHtml_() {
+  var hs = eveHanded_(); if (!hs.length) return '';
+  return '<div class="frs" style="margin-top:8px;padding:6px 8px;border-radius:8px;background:#FFFAF0;color:#7B341E">吉永さんに回した件：' + hs.length + '件'
+    + hs.map(function(x, j) { var h = x.handoff || x._handed || {}; return '<div style="margin-top:4px">' + esc(String(x.start).slice(11, 16)) + '　' + esc(x.name) + ' さん　<span>' + esc(h.reason || '') + '</span>　<span class="abtn" data-evehandback="' + j + '" style="font-size:12px;padding:2px 8px;white-space:nowrap;display:inline-block">取り消す</span></div>'; }).join('') + '</div>';
 }
 function eveAutos_() { return (EVE && EVE.items || []).filter(function(x) { return x.autoSkip && x.mark && x.mark.state === '送らない'; }); }
 function eveBind(root) {
@@ -903,8 +913,10 @@ function eveBind(root) {
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function() { toast('コピーしました。くらマのアプリに貼って送ってください'); }, function() { var ta = document.querySelector('[data-evetext="' + el.getAttribute('data-evecopy') + '"]'); if (ta) { ta.focus(); ta.select(); } toast('文面を選びました。長押しでコピーしてください'); }); }; });
   Array.prototype.forEach.call(root.querySelectorAll('[data-evedone]'), function(el) { el.onclick = function(e) { e.stopPropagation(); var x = items[+el.getAttribute('data-evedone')]; eveMarkUI(x, '送った', eveTextOf(x)); }; });
   Array.prototype.forEach.call(root.querySelectorAll('[data-eveskip]'), function(el) { el.onclick = function(e) { e.stopPropagation(); eveMarkUI(items[+el.getAttribute('data-eveskip')], '送らない', ''); }; });
-  Array.prototype.forEach.call(root.querySelectorAll('[data-evehand]'), function(el) { el.onclick = function(e) { e.stopPropagation(); var b = root.querySelector('[data-evehandbox="' + el.getAttribute('data-evehand') + '"]'); if (b) b.style.display = b.style.display === 'none' ? '' : 'none'; }; });
-  Array.prototype.forEach.call(root.querySelectorAll('[data-evehandmemo]'), function(el) { el.onclick = function(e) { e.stopPropagation(); }; });
+  Array.prototype.forEach.call(root.querySelectorAll('[data-evehand]'), function(el) { el.onclick = function(e) { e.stopPropagation(); var i = el.getAttribute('data-evehand'), x = items[+i], b = root.querySelector('[data-evehandbox="' + i + '"]'); if (!b || !x) return; x._handOpen = b.style.display === 'none'; b.style.display = x._handOpen ? '' : 'none'; }; });
+  Array.prototype.forEach.call(root.querySelectorAll('[data-evehandmemo]'), function(el) { el.onclick = function(e) { e.stopPropagation(); }; el.oninput = function() { var x = items[+el.getAttribute('data-evehandmemo')]; if (x) x._handMemo = el.value; }; });
+  var handed = eveHanded_();
+  Array.prototype.forEach.call(root.querySelectorAll('[data-evehandback]'), function(el) { el.onclick = function(e) { e.stopPropagation(); var x = handed[+el.getAttribute('data-evehandback')]; if (!x) return; x._handed = null; x.handoff = null; eveMarkUI(x, '戻す', ''); }; });
   Array.prototype.forEach.call(root.querySelectorAll('[data-evehandgo]'), function(el) { el.onclick = function(e) {
     e.stopPropagation(); var i = el.getAttribute('data-evehandgo'), x = items[+i]; if (!x) return;
     var m = root.querySelector('[data-evehandmemo="' + i + '"]');
@@ -913,12 +925,17 @@ function eveBind(root) {
 }
 // 吉永さんに回す（2026-12-17）：VPSが「送らない」で閉じ、理由を残してChatworkで吉永さんに知らせる。/reply-check に回された件として出る
 function eveHandUI(x, why, memo) {
+  if (x._handing) return; // 二度押しで2通届かないように
+  x._handing = true;
   try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
-  x.mark = { state: '送らない' }; renderList();
+  x.mark = { state: '送らない' }; x._handed = { reason: why }; x._handOpen = false; renderList();
+  var undo = function(msg) { x._handing = false; x.mark = null; x._handed = null; x._handOpen = true; renderList(); alert(msg); };
   api({ op:'eveMark', date: EVE.date, key: x.key, state: '回す', reason: why, memo: memo || '', name: x.name, channel: x.channel, start: x.start }).then(function(r) {
-    if (!r || !r.ok) { x.mark = null; renderList(); alert((r && r.error) || '回せませんでした'); return; }
-    toast('吉永さんに回しました（' + why + '）');
-  }).catch(function() { x.mark = null; renderList(); toast('通信に失敗したので戻しました'); });
+    // 中継（VPS）につながらず直接GASへ行ったときは「状態が不正です」になる（GASは「回す」を知らない）
+    if (!r || !r.ok) return undo(/状態が不正/.test(String(r && r.error)) ? '中継につながらなかったため、回せませんでした。少し待ってもう一度押すか、Chatworkで吉永さんに一言ください' : ((r && r.error) || '回せませんでした') + '\nもう一度押すか、Chatworkで吉永さんに一言ください');
+    x._handing = false; x._handMemo = '';
+    toast('吉永さんに回しました（' + why + '）。吉永さんのChatworkに届いています');
+  }).catch(function() { undo('通信に失敗したので、回せていません。電波のよいところでもう一度押してください'); });
 }
 function eveTextOf(x) {
   var i = EVE.items.filter(eveOpen).indexOf(x);
