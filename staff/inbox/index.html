@@ -860,7 +860,13 @@ function eveBoxHtml() {
       var btns = '<div class="frb">'
         + (man ? '<span class="abtn" data-evecopy="' + i + '">① 文面をコピー</span><span class="abtn ok" data-evedone="' + i + '">② くらマのアプリで送った</span>' : '')
         + (x.channel !== 'none' ? '<span class="abtn ok" data-evesend="' + i + '">' + ch + 'で送る</span>' : '')
-        + '<span class="abtn" data-eveskip="' + i + '">' + (x.channel === 'none' && !man ? '電話などで連絡した／不要' : '送らない') + '</span></div>';
+        + '<span class="abtn" data-eveskip="' + i + '">' + (x.channel === 'none' && !man ? '電話などで連絡した／不要' : '送らない') + '</span>'
+        + '<span class="abtn" data-evehand="' + i + '" style="border-color:#DD6B20;color:#C05621">吉永さんに回す</span></div>'
+        // 吉永さんに回す（2026-12-17）：理由を選ぶと、Chatworkで吉永さんに届き、この件は閉じる
+        + '<div data-evehandbox="' + i + '" style="display:none;margin-top:6px;padding:8px;border:1px dashed #DD6B20;border-radius:8px;background:#fff">'
+        + '<div class="frs" style="color:#C05621;font-weight:700">なぜ回しますか？（押すと吉永さんに届いて、この件は閉じます）</div>'
+        + '<input data-evehandmemo="' + i + '" placeholder="ひとこと（なくても大丈夫）" style="width:100%;font-size:14px;padding:6px 8px;border:1px solid #CBD5E0;border-radius:6px;margin-top:4px">'
+        + '<div class="frb" style="margin-top:4px">' + ['住所が無い・違う', '送り先が無い（電話など）', 'くらマで見当たらない', 'その他'].map(function(h) { return '<span class="abtn" data-evehandgo="' + i + '" data-why="' + h + '">' + h + '</span>'; }).join('') + '</div></div>';
       // くらマの件で到着前の連絡が未記録なら、ここで記録できるように（2026-12-16）。アプリでやりとりを開いたついでに答えが見えたら押す。押すと下書きの聞き直しの文を消す
       var arr = '';
       if ((man || x.channel === 'curama') && /^RES\d{6,}$/.test(String(x.target || ''))) {
@@ -897,6 +903,22 @@ function eveBind(root) {
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function() { toast('コピーしました。くらマのアプリに貼って送ってください'); }, function() { var ta = document.querySelector('[data-evetext="' + el.getAttribute('data-evecopy') + '"]'); if (ta) { ta.focus(); ta.select(); } toast('文面を選びました。長押しでコピーしてください'); }); }; });
   Array.prototype.forEach.call(root.querySelectorAll('[data-evedone]'), function(el) { el.onclick = function(e) { e.stopPropagation(); var x = items[+el.getAttribute('data-evedone')]; eveMarkUI(x, '送った', eveTextOf(x)); }; });
   Array.prototype.forEach.call(root.querySelectorAll('[data-eveskip]'), function(el) { el.onclick = function(e) { e.stopPropagation(); eveMarkUI(items[+el.getAttribute('data-eveskip')], '送らない', ''); }; });
+  Array.prototype.forEach.call(root.querySelectorAll('[data-evehand]'), function(el) { el.onclick = function(e) { e.stopPropagation(); var b = root.querySelector('[data-evehandbox="' + el.getAttribute('data-evehand') + '"]'); if (b) b.style.display = b.style.display === 'none' ? '' : 'none'; }; });
+  Array.prototype.forEach.call(root.querySelectorAll('[data-evehandmemo]'), function(el) { el.onclick = function(e) { e.stopPropagation(); }; });
+  Array.prototype.forEach.call(root.querySelectorAll('[data-evehandgo]'), function(el) { el.onclick = function(e) {
+    e.stopPropagation(); var i = el.getAttribute('data-evehandgo'), x = items[+i]; if (!x) return;
+    var m = root.querySelector('[data-evehandmemo="' + i + '"]');
+    eveHandUI(x, el.getAttribute('data-why'), m ? m.value : '');
+  }; });
+}
+// 吉永さんに回す（2026-12-17）：VPSが「送らない」で閉じ、理由を残してChatworkで吉永さんに知らせる。/reply-check に回された件として出る
+function eveHandUI(x, why, memo) {
+  try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
+  x.mark = { state: '送らない' }; renderList();
+  api({ op:'eveMark', date: EVE.date, key: x.key, state: '回す', reason: why, memo: memo || '', name: x.name, channel: x.channel, start: x.start }).then(function(r) {
+    if (!r || !r.ok) { x.mark = null; renderList(); alert((r && r.error) || '回せませんでした'); return; }
+    toast('吉永さんに回しました（' + why + '）');
+  }).catch(function() { x.mark = null; renderList(); toast('通信に失敗したので戻しました'); });
 }
 function eveTextOf(x) {
   var i = EVE.items.filter(eveOpen).indexOf(x);
