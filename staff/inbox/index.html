@@ -829,7 +829,7 @@ function loadEve(force) {
   EVE_AT = Date.now();
   api({ op:'eveList' }).then(function(r) {
     if (!r || !r.ok || !Array.isArray(r.items)) { EVE_AT = 0; return; }
-    if (EVE && EVE.date === r.date) r.items.forEach(function(x) { var o = EVE.items.filter(function(y) { return y.key === x.key; })[0]; if (o && o.edited) x.edited = o.edited; if (o && o.mark && !x.mark) x.mark = o.mark; if (o) { x._handOpen = o._handOpen; x._handMemo = o._handMemo; if (o._handed && x.mark && x.mark.state === '送らない') x._handed = o._handed; } });
+    if (EVE && EVE.date === r.date) r.items.forEach(function(x) { var o = EVE.items.filter(function(y) { return y.key === x.key; })[0]; if (o && o.edited) x.edited = o.edited; if (o && o.mark && !x.mark) x.mark = o.mark; if (o) { x._handOpen = o._handOpen; x._handMemo = o._handMemo; x._open_note = o._open_note; x._open_body = o._open_body; if (o._handed && x.mark && x.mark.state === '送らない') x._handed = o._handed; } });
     EVE = r;
     if (document.getElementById('list').style.display !== 'none' && (TAB === 'all' || TAB === 'need')) renderList();
   }).catch(function() { EVE_AT = 0; });
@@ -855,9 +855,9 @@ function eveBoxHtml() {
       // 印（2026-12-16）：日時が決まったばかり・2回目以降。ふだんは自動で畳む。「表示に戻す」で出したときは理由を添え、文面は畳んでおく
       var hint = (x.hint && x.hint.length) ? '<div class="frs" style="color:#2B6CB0;font-weight:700;margin-top:2px">💡 ' + esc(x.hint.join('・')) + '</div>' : '';
       var sent = x.sentToday ? '<div class="frs" style="color:#2F855A">今日すでに「明日」を含む文を送っています。予約確認を送った件なら「送らない」で閉じてください</div>' : '';
-      var note = x.note ? '<details style="margin-top:4px"><summary class="frs" style="cursor:pointer">予約の記録を見る（下書きと見比べる）</summary><div class="frs" style="white-space:pre-wrap">' + esc(x.note) + '</div></details>' : '';
+      var note = x.note ? '<details data-eveopen="note" style="margin-top:4px"' + (x._open_note ? ' open' : '') + '><summary class="frs" style="cursor:pointer">予約の記録を見る（下書きと見比べる）</summary><div class="frs" style="white-space:pre-wrap">' + esc(x.note) + '</div></details>' : '';
       var body = ((x.channel === 'none' && !man) || x.sentToday || hint)
-        ? '<details style="margin-top:4px"><summary class="frs" style="cursor:pointer">文面を見る</summary><textarea data-evetext="' + i + '" rows="12" style="width:100%;font-size:14px;padding:8px;border:1px solid #CBD5E0;border-radius:8px;margin-top:4px">' + esc(x.edited || x.draft) + '</textarea></details>'
+        ? '<details data-eveopen="body" style="margin-top:4px"' + (x._open_body ? ' open' : '') + '><summary class="frs" style="cursor:pointer">文面を見る</summary><textarea data-evetext="' + i + '" rows="12" style="width:100%;font-size:14px;padding:8px;border:1px solid #CBD5E0;border-radius:8px;margin-top:4px">' + esc(x.edited || x.draft) + '</textarea></details>'
         : '<textarea data-evetext="' + i + '" rows="12" style="width:100%;font-size:14px;padding:8px;border:1px solid #CBD5E0;border-radius:8px;margin-top:6px">' + esc(x.edited || x.draft) + '</textarea>';
       var btns = '<div class="frb">'
         + (man ? '<span class="abtn" data-evecopy="' + i + '">① 文面をコピー</span><span class="abtn ok" data-evedone="' + i + '">② くらマのアプリで送った</span>' : '')
@@ -894,6 +894,8 @@ function eveBind(root) {
   if (!EVE) return;
   var items = EVE.items.filter(eveOpen);
   Array.prototype.forEach.call(root.querySelectorAll('[data-evesend]'), function(el) { el.onclick = function(e) { e.stopPropagation(); eveSend(items[+el.getAttribute('data-evesend')], el); }; });
+  // 開いた「予約の記録を見る」「文面を見る」を、90秒ごとの描き直しで閉じないように件に覚えておく（2026-12-18 平川さん「少し経つと閉じてしまう」）
+  Array.prototype.forEach.call(root.querySelectorAll('[data-eveopen]'), function(el) { var box = el.closest('[data-evekey]'); var x = box && items.filter(function(y) { return y.key === box.getAttribute('data-evekey'); })[0]; if (!x) return; el.ontoggle = function() { x['_open_' + el.getAttribute('data-eveopen')] = el.open; }; el.onclick = function(e) { e.stopPropagation(); }; });
   Array.prototype.forEach.call(root.querySelectorAll('[data-evetext]'), function(el) { el.oninput = function() { var x = items[+el.getAttribute('data-evetext')]; if (x) x.edited = el.value; }; el.onclick = function(e) { e.stopPropagation(); }; });
   var autos = eveAutos_();
   Array.prototype.forEach.call(root.querySelectorAll('[data-eveback]'), function(el) { el.onclick = function(e) { e.stopPropagation(); eveMarkUI(autos[+el.getAttribute('data-eveback')], '戻す', ''); }; });
