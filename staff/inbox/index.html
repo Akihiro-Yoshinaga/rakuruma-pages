@@ -298,6 +298,33 @@
     #cpaste .cp-more { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; align-items:start; margin-top:32px; padding-top:20px; border-top:1px solid var(--line); }
     #cpaste .cp-more h3 { grid-column:1/-1; }
     #cpaste details { margin-top:0; }
+    /* PCは指で押さないので、文字・入力欄・ボタンを一回り小さくする（2026-12-22 吉永さん「PCはでかすぎる」）。スマホ幅と、件を開いているとき（cmode）はそのまま */
+    body:not(.cmode) #cpaste { max-width:1080px; padding:16px 28px 40px; font-size:14px; }
+    body:not(.cmode) #cpaste .cp-cols { gap:0 32px; }
+    body:not(.cmode) #cpaste h3 { font-size:16px; }
+    body:not(.cmode) #cpaste .cp-top, body:not(.cmode) #cpaste .cp-r .cp-sec:first-child h3 { min-height:34px; }
+    body:not(.cmode) #cpaste .cp-note { font-size:12.5px; margin-top:6px; }
+    body:not(.cmode) #cpaste .cp-lb { font-size:13px; margin-top:12px; }
+    body:not(.cmode) #cpaste input[type=text], body:not(.cmode) #cpaste textarea, body:not(.cmode) #cpaste select { font-size:14px; min-height:38px; padding:7px 10px; }
+    body:not(.cmode) #cpaste .cp-in { gap:10px; margin-top:8px; }
+    body:not(.cmode) #cpaste .cp-tile { flex-direction:row; gap:8px; min-height:44px; padding:6px 10px; border-width:1px; border-radius:8px; font-size:14px; }
+    body:not(.cmode) #cpaste .cp-tile small, body:not(.cmode) #cpaste .cp-chk small { font-size:12px; }
+    body:not(.cmode) #cpaste .cp-two { gap:10px; }
+    body:not(.cmode) #cpaste .cp-chk { min-height:44px; padding:6px 10px; border-radius:8px; font-size:14px; }
+    body:not(.cmode) #cpaste .cp-chk input { flex-basis:18px; width:18px; height:18px; }
+    body:not(.cmode) #cpaste .cp-b { min-height:40px; padding:8px 14px; border-radius:8px; font-size:15px; margin-top:12px; }
+    body:not(.cmode) #cpaste .cp-b.wh { font-size:14px; }
+    body:not(.cmode) #cpaste #cpNew { min-height:32px; padding:4px 10px; margin:0; font-size:13px; }
+    body:not(.cmode) #cpaste .cp-r .cp-sec + .cp-sec { margin-top:22px; }
+    body:not(.cmode) #cpaste #cpText { min-height:320px; }
+    body:not(.cmode) #cpaste #cpOut { min-height:280px; }
+    body:not(.cmode) #cpaste #cpShotSt, body:not(.cmode) #cpaste #cpWarn { font-size:13px; padding:8px 10px; }
+    body:not(.cmode) #cpaste #cpOut[style*="none"] ~ .cp-empty { padding:16px 12px; font-size:13px; border-radius:8px; }
+    body:not(.cmode) #cpaste .cp-more { gap:12px; margin-top:24px; padding-top:16px; }
+    body:not(.cmode) #cpaste details { border-radius:8px; }
+    body:not(.cmode) #cpaste summary { min-height:42px; padding:8px 12px; font-size:14px; }
+    body:not(.cmode) #cpaste summary::after { font-size:16px; }
+    body:not(.cmode) #cpaste .cp-body { padding:0 12px 12px; }
     body.cmode #cpaste { padding:16px; } body.cmode #cpaste .cp-cols, body.cmode #cpaste .cp-more { display:block; } body.cmode #cpaste details { margin-top:12px; }
   }
 </style>
