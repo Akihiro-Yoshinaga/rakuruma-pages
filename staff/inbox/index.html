@@ -1020,7 +1020,7 @@ function eveFit_(root) {
   Array.prototype.forEach.call(root.querySelectorAll('[data-evetext]'), function(t) { t.style.maxHeight = 'none'; if (t.scrollHeight > t.clientHeight) t.style.height = (t.scrollHeight + 4) + 'px'; });
 }
 function renderList() {
-  var ae = document.activeElement; if (ae && ae.getAttribute && ae.getAttribute('data-evetext') !== null) return; // 前日連絡の文面を直している間は描き直さない（入力が途切れるため）
+  var ae = document.activeElement; if (ae && ae.getAttribute && (ae.getAttribute('data-evetext') !== null || ae.getAttribute('data-evehandmemo') !== null)) return; // 前日連絡の文面・「吉永さんに回す」のひとことを書いている間は描き直さない（入力が途切れるため）
   var q = normQ(document.getElementById('search').value);
   if (TAB === 'curama' && !q) { document.getElementById('searchClear').style.display = 'none'; renderCurama(); return; }
   document.getElementById('searchClear').style.display = q ? 'inline' : 'none';
@@ -3087,7 +3087,11 @@ setTimeout(loadMe, 2500);
     if ((t && t.value.trim()) || (it && it.value.trim())) return true;
     var boxes = ['linkbox', 'pickbox', 'paybox', 'schedbox', 'memobox', 'changebox', 'bookbox', 'cbookbox', 'cconfbox', 'cchgbox'];
     for (var i = 0; i < boxes.length; i++) { var e = document.getElementById(boxes[i]); if (e && e.style.display && e.style.display !== 'none') return true; }
-    var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && String(a.value || '').trim()) return true;
+    // 文字の欄を触っている間は、まだ空でも読み直さない（書き始めにキーボードが消える・2026-12-22 平川さん）
+    var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(checkbox|radio|file|button)$/.test(a.type || '')) return true;
+    // 欄から離れていても、書きかけ（くらマの下書き・前日連絡で直した文・回すひとこと）があれば読み直さない
+    if (CPASTE_EL && ['cpText', 'cpName', 'cpSvc', 'cpIntent', 'cpOut', 'cpQ'].some(function(id) { var e = CPASTE_EL.querySelector('#' + id); return e && e.value.trim(); })) return true;
+    if (EVE && EVE.items && EVE.items.filter(eveOpen).some(function(x) { return x.edited || x._handMemo; })) return true;
     return false;
   }
   function reloadNow(manual) {
