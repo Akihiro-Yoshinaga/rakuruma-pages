@@ -2502,14 +2502,36 @@ function cpasteBox() {
     if (!fs.length) return; // 文字の貼り付けはそのまま
     e.preventDefault(); readShots(fs);
   });
+  // お客様のお名前を文から読む（2026-12-22）：「お客様名：」の行 → 無ければ店の発言の宛名だけの行（「若林さん」）。お客様が書いた「吉永様」は拾わない
+  function custNameOf(txt) {
+    var ls = String(txt || '').split('\n'), who = '', m, i;
+    var clean = function(s) { return s.replace(/\s*(様|さん|さま)\s*$/, '').trim(); };
+    for (i = 0; i < ls.length; i++) if ((m = ls[i].match(/^\s*お客様名\s*[：:]\s*(.+)$/)) && clean(m[1])) return clean(m[1]);
+    for (i = 0; i < ls.length; i++) {
+      var s = ls[i].replace(/^\s*\[[^\]]*\]\s*/, '').trim();
+      if ((m = s.match(/^(店|お客様|お客さま)\s*[：:]\s*(.*)$/))) { who = m[1] === '店' ? '店' : '客'; s = m[2].trim(); }
+      if (who === '客' || !(m = s.match(/^([一-龥々ァ-ヶーA-Za-z][一-龥々ぁ-んァ-ヶーA-Za-z 　]{0,11}?)\s*(?:さん|様|さま)[、,！!。]?$/))) continue;
+      if (/^(奥|皆|客|店|業者|担当|息子|娘|旦那|主人)/.test(m[1]) || (who !== '店' && /^(吉永|平川|高橋|大陽|浜田)/.test(m[1]))) continue;
+      return m[1].trim();
+    }
+    return '';
+  }
+  // 名前の欄が空なら入れる。もう入っている名前と違うときは、別のお客様が混ざっていないか知らせる文を返す（12/20 藤江さんの欄に庄司さんのスクショが足された）
+  function fillName(txt) {
+    var nm = custNameOf(txt), el = v('cpName'), cur = el.value.replace(/\s*(様|さん)\s*$/, '').replace(/[\s　]/g, ''), k = nm.replace(/[\s　]/g, '');
+    if (!nm) return cur ? '' : 'お名前は読み取れませんでした。お名前の欄に名字を入れてください。';
+    if (!cur) { el.value = nm; return ''; }
+    return cur.indexOf(k) === 0 || k.indexOf(cur) === 0 ? '' : '⚠ お名前が違います（欄は' + cur + 'さん・いま入れた文は' + k + 'さん）。別のお客様なら「別のお客様（全部消す）」を押してから入れ直してください。';
+  }
   // コピーしたやりとりを貼る（2026-12-22 平川さん「スクショ以外の方法が欲しい」）：人がくらマでコピーした文を欄に足すだけ。くらマへは取りに行かない
   function pasteAdd(txt) {
     var t = v('cpText'), st = v('cpShotSt'), cur = t.value.trim(); txt = String(txt || '').replace(/\r/g, '').trim();
     if (!txt) { st.textContent = 'コピーされた文がありません。くらマでやりとりをコピーしてから押してください'; return; }
     if (cur && cur.indexOf(txt) !== -1) { st.textContent = '同じ文がもう入っています'; return; }
     t.value = (cur ? cur + '\n\n' : '') + txt;
-    var n = t.value.length;
-    st.textContent = '貼りました（' + n + '字）。' + (n > 6000 ? '下書きに使うのは新しいほうの6,000字までです。' : '') + '最後の発言まで入っているか見て、「最初の返信」などのチェックを選んでから「下書きを作る」を押してください';
+    var n = t.value.length, nmsg = fillName(txt);
+    st.style.color = /^⚠/.test(nmsg) ? '#C53030' : '#4A5568';
+    st.textContent = nmsg + '貼りました（' + n + '字）。' + (n > 6000 ? '下書きに使うのは新しいほうの6,000字までです。' : '') + '最後の発言まで入っているか見て、「最初の返信」などのチェックを選んでから「下書きを作る」を押してください';
     t.scrollTop = t.scrollHeight;
     arrHint(t.value.trim());
   }
@@ -2545,9 +2567,9 @@ function cpasteBox() {
       done();
       if (!r || !r.ok) { st.textContent = ''; alert('読み取れませんでした: ' + ((r && r.error) || '')); return; }
       var t = v('cpText'); t.value = (t.value.trim() ? t.value.trim() + '\n\n' : '') + r.text;
-      var nm = (r.text.match(/^お客様名：\s*(.+)$/m) || [])[1]; if (nm && !v('cpName').value.trim()) v('cpName').value = nm.replace(/\s*(様|さん)\s*$/, '').trim();
+      var nmsg = fillName(r.text); st.style.color = /^⚠/.test(nmsg) ? '#C53030' : '#4A5568';
       // 2026-12-22 平川さん：下書きは自動で作らない。先に作ると「最初の返信」などのチェックが反映されないため、選んでからボタンで作る（12/12の「一気に」をやめた）
-      st.textContent = '読み取りました。読み間違いが無いか見て、「最初の返信」などのチェックを選んでから「下書きを作る」を押してください';
+      st.textContent = nmsg + '読み取りました。読み間違いが無いか見て、「最初の返信」などのチェックを選んでから「下書きを作る」を押してください';
       arrHint(t.value.trim());
     }).catch(function(e) { done(); st.textContent = ''; alert('読み取れませんでした: ' + ((e && e.message) || e)); });
   };
