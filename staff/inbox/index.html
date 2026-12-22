@@ -892,11 +892,13 @@ function eveHandedHtml_() {
 function eveAutos_() { return (EVE && EVE.items || []).filter(function(x) { return x.autoSkip && x.mark && x.mark.state === '送らない'; }); }
 function eveBind(root) {
   if (!EVE) return;
+  // 画面で直した文・開閉は枠にもう出ているので、次の自動更新で作り直さないよう「描いた中身」を合わせておく
+  var ev = EVE, same = function() { var h = document.getElementById('eveHost'); if (h && EVE === ev) h._html = eveBoxHtml(); };
   var items = EVE.items.filter(eveOpen);
   Array.prototype.forEach.call(root.querySelectorAll('[data-evesend]'), function(el) { el.onclick = function(e) { e.stopPropagation(); eveSend(items[+el.getAttribute('data-evesend')], el); }; });
   // 開いた「予約の記録を見る」「文面を見る」を、90秒ごとの描き直しで閉じないように件に覚えておく（2026-12-18 平川さん「少し経つと閉じてしまう」）
-  Array.prototype.forEach.call(root.querySelectorAll('[data-eveopen]'), function(el) { var box = el.closest('[data-evekey]'); var x = box && items.filter(function(y) { return y.key === box.getAttribute('data-evekey'); })[0]; if (!x) return; el.ontoggle = function() { x['_open_' + el.getAttribute('data-eveopen')] = el.open; }; el.onclick = function(e) { e.stopPropagation(); }; });
-  Array.prototype.forEach.call(root.querySelectorAll('[data-evetext]'), function(el) { el.oninput = function() { var x = items[+el.getAttribute('data-evetext')]; if (x) x.edited = el.value; }; el.onclick = function(e) { e.stopPropagation(); }; });
+  Array.prototype.forEach.call(root.querySelectorAll('[data-eveopen]'), function(el) { var box = el.closest('[data-evekey]'); var x = box && items.filter(function(y) { return y.key === box.getAttribute('data-evekey'); })[0]; if (!x) return; el.ontoggle = function() { x['_open_' + el.getAttribute('data-eveopen')] = el.open; same(); eveFit_(el); }; el.onclick = function(e) { e.stopPropagation(); }; });
+  Array.prototype.forEach.call(root.querySelectorAll('[data-evetext]'), function(el) { el.oninput = function() { var x = items[+el.getAttribute('data-evetext')]; if (x) x.edited = el.value; same(); eveFit_(el.parentNode); }; el.onclick = function(e) { e.stopPropagation(); }; });
   var autos = eveAutos_();
   Array.prototype.forEach.call(root.querySelectorAll('[data-eveback]'), function(el) { el.onclick = function(e) { e.stopPropagation(); eveMarkUI(autos[+el.getAttribute('data-eveback')], '戻す', ''); }; });
   Array.prototype.forEach.call(root.querySelectorAll('[data-evearr]'), function(el) { el.onclick = function(e) {
@@ -915,8 +917,8 @@ function eveBind(root) {
     (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function() { toast('コピーしました。くらマのアプリに貼って送ってください'); }, function() { var ta = document.querySelector('[data-evetext="' + el.getAttribute('data-evecopy') + '"]'); if (ta) { ta.focus(); ta.select(); } toast('文面を選びました。長押しでコピーしてください'); }); }; });
   Array.prototype.forEach.call(root.querySelectorAll('[data-evedone]'), function(el) { el.onclick = function(e) { e.stopPropagation(); var x = items[+el.getAttribute('data-evedone')]; eveMarkUI(x, '送った', eveTextOf(x)); }; });
   Array.prototype.forEach.call(root.querySelectorAll('[data-eveskip]'), function(el) { el.onclick = function(e) { e.stopPropagation(); eveMarkUI(items[+el.getAttribute('data-eveskip')], '送らない', ''); }; });
-  Array.prototype.forEach.call(root.querySelectorAll('[data-evehand]'), function(el) { el.onclick = function(e) { e.stopPropagation(); var i = el.getAttribute('data-evehand'), x = items[+i], b = root.querySelector('[data-evehandbox="' + i + '"]'); if (!b || !x) return; x._handOpen = b.style.display === 'none'; b.style.display = x._handOpen ? '' : 'none'; }; });
-  Array.prototype.forEach.call(root.querySelectorAll('[data-evehandmemo]'), function(el) { el.onclick = function(e) { e.stopPropagation(); }; el.oninput = function() { var x = items[+el.getAttribute('data-evehandmemo')]; if (x) x._handMemo = el.value; }; });
+  Array.prototype.forEach.call(root.querySelectorAll('[data-evehand]'), function(el) { el.onclick = function(e) { e.stopPropagation(); var i = el.getAttribute('data-evehand'), x = items[+i], b = root.querySelector('[data-evehandbox="' + i + '"]'); if (!b || !x) return; x._handOpen = b.style.display === 'none'; b.style.display = x._handOpen ? '' : 'none'; same(); }; });
+  Array.prototype.forEach.call(root.querySelectorAll('[data-evehandmemo]'), function(el) { el.onclick = function(e) { e.stopPropagation(); }; el.oninput = function() { var x = items[+el.getAttribute('data-evehandmemo')]; if (x) x._handMemo = el.value; same(); }; });
   var handed = eveHanded_();
   Array.prototype.forEach.call(root.querySelectorAll('[data-evehandback]'), function(el) { el.onclick = function(e) { e.stopPropagation(); var x = handed[+el.getAttribute('data-evehandback')]; if (!x) return; x._handed = null; x.handoff = null; eveMarkUI(x, '戻す', ''); }; });
   Array.prototype.forEach.call(root.querySelectorAll('[data-evehandgo]'), function(el) { el.onclick = function(e) {
@@ -997,6 +999,26 @@ function vehicleTags(c) {
 function isDead(it) { return !!it && it.partner === 'デッドニング東京'; }
 function deadOnly() { return (BIZ || []).filter(isDead); }
 function bizOnly() { return (BIZ || []).filter(function(it) { return !isDead(it); }); }
+// 前日連絡の枠は、中身が変わったときだけ作り直す（2026-12-22 平川さん「スクロールするとすぐ上に戻る」：自動更新のたびに文面の枠を作り直し、枠の中の位置が先頭に戻っていた）。
+// 一覧の残り（予約フォーム・お客様の行）を入れる場所を返す
+function rowsRest_(evHtml) {
+  var rows = document.getElementById('rows'), host = document.getElementById('eveHost');
+  if (!host || host.parentNode !== rows) { rows.innerHTML = '<div id="eveHost"></div><div id="rowsRest"></div>'; host = document.getElementById('eveHost'); host._html = ''; }
+  if (host._html !== evHtml) {
+    var y = window.scrollY, pos = {};
+    Array.prototype.forEach.call(host.querySelectorAll('[data-evekey]'), function(b) { var t = b.querySelector('[data-evetext]'); if (t) pos[b.getAttribute('data-evekey')] = t.scrollTop; });
+    host.innerHTML = evHtml; host._html = evHtml;
+    eveFit_(host);
+    Array.prototype.forEach.call(host.querySelectorAll('[data-evekey]'), function(b) { var t = b.querySelector('[data-evetext]'), k = b.getAttribute('data-evekey'); if (t && pos[k]) t.scrollTop = pos[k]; });
+    if (!isDesktop() && window.scrollY !== y) window.scrollTo(0, y);
+  }
+  return document.getElementById('rowsRest');
+}
+// スマホでは文面を全部見える高さにする（枠の中のスクロールをなくす）
+function eveFit_(root) {
+  if (isDesktop()) return;
+  Array.prototype.forEach.call(root.querySelectorAll('[data-evetext]'), function(t) { t.style.maxHeight = 'none'; if (t.scrollHeight > t.clientHeight) t.style.height = (t.scrollHeight + 4) + 'px'; });
+}
 function renderList() {
   var ae = document.activeElement; if (ae && ae.getAttribute && ae.getAttribute('data-evetext') !== null) return; // 前日連絡の文面を直している間は描き直さない（入力が途切れるため）
   var q = normQ(document.getElementById('search').value);
@@ -1020,9 +1042,10 @@ function renderList() {
   if (tabBiz) tabBiz.innerHTML = '工場・取引先' + (needBiz ? '<span class="tabbadge">' + needBiz + '</span>' : '');
   var tabDead = document.getElementById('tabDead'); if (tabDead) tabDead.innerHTML = 'デッドニング東京' + (needDead ? '<span class="tabbadge">' + needDead + '</span>' : '');
   var frOpen = !q && (TAB === 'all' || TAB === 'need') ? FORMRES.filter(function(x) { return x.state === 'open'; }) : [];
-  var fbox = (!q && (TAB === 'all' || TAB === 'need') ? eveBoxHtml() : '') + (frOpen.length ? '<div class="frbox"><div class="frh">予約フォームの未処理 ' + frOpen.length + '件</div>' + frOpen.map(function(x) { return formResItemHtml(x, true); }).join('') + '</div>' : '');
-  if (!items.length) { document.getElementById('rows').innerHTML = fbox + '<div class="empty">' + (q ? '「' + esc(document.getElementById('search').value.trim()) + '」に一致する人はいません' : (TAB === 'need' ? '未対応はありません 🎉' : TAB === 'dead' && !deadOnly().length ? 'デッドニング東京のLINEは、まだこの受信箱につながっていません' : ownFilterOn() ? 'あなたの番の件はありません 🎉<br><span style="font-size:12px">他の件は上の「全部」で見られます</span>' : 'まだ記録がありません')) + '</div>'; formResBind(document.getElementById('rows')); eveBind(document.getElementById('rows')); return; }
-  document.getElementById('rows').innerHTML = fbox + items.map(function(it, i) {
+  var evHtml = !q && (TAB === 'all' || TAB === 'need') ? eveBoxHtml() : '';
+  var fbox = (frOpen.length ? '<div class="frbox"><div class="frh">予約フォームの未処理 ' + frOpen.length + '件</div>' + frOpen.map(function(x) { return formResItemHtml(x, true); }).join('') + '</div>' : '');
+  if (!items.length) { rowsRest_(evHtml).innerHTML = fbox + '<div class="empty">' + (q ? '「' + esc(document.getElementById('search').value.trim()) + '」に一致する人はいません' : (TAB === 'need' ? '未対応はありません 🎉' : TAB === 'dead' && !deadOnly().length ? 'デッドニング東京のLINEは、まだこの受信箱につながっていません' : ownFilterOn() ? 'あなたの番の件はありません 🎉<br><span style="font-size:12px">他の件は上の「全部」で見られます</span>' : 'まだ記録がありません')) + '</div>'; formResBind(document.getElementById('rows')); eveBind(document.getElementById('rows')); return; }
+  rowsRest_(evHtml).innerHTML = fbox + items.map(function(it, i) {
     var name = (it.customer && it.customer.name) ? custLabel(it) : bizLabel(it);
     var tags = '';
     if (it.customer && it.customer.contact) tags += '<span class="tag t-done">' + esc(custNote(it.customer)) + '</span>';
@@ -2562,7 +2585,10 @@ function renderCurama() {
   if (!CITEMS) { rows.innerHTML = curamaStatusHtml() + '<div class="empty">読み込み中…</div>'; cpasteMount(rows); return; }
   // 2026-12-12 吉永さん：くらマの自動取り込みを止めたので、お客様の一覧・検索・口コミ返信の状況は出さない。状況の一行と貼り付け欄だけ
   document.getElementById('cnt').textContent = '';
-  rows.innerHTML = curamaStatusHtml(); cpasteMount(rows); return;
+  // 自動更新（1分ごと）では、上の状況の行だけ差し替える。貼り付け欄を付け直すと、枠の中のスクロールが先頭に戻り入力も途切れる（2026-12-22 平川さん）
+  var box = CPASTE_EL, st = document.getElementById('curStat'), sh = curamaStatusHtml();
+  if (box && box.parentNode === rows && st && st.parentNode === rows) { if (st._html !== sh) { st.innerHTML = sh; st._html = sh; } return; }
+  rows.innerHTML = '<div id="curStat">' + sh + '</div>'; document.getElementById('curStat')._html = sh; rows.appendChild(cpasteBox()); return;
   var need = CITEMS.filter(function(x) { return x.needsReply; }).length;
   ownbarUpdate();
   var shown = ownFilterOn() ? CITEMS.filter(function(x) { return x.owner === ME; }) : CITEMS;
