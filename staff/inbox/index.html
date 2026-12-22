@@ -2351,6 +2351,7 @@ function cpasteBox() {
   var btn = 'padding:10px 14px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;border:none';
   d.innerHTML = '<div style="font-weight:700;font-size:16px;color:#003B8B">📋 くらマの返信下書き</div>'
     + '<label style="margin-top:8px;padding:12px 14px;border-radius:8px;font-size:16px;font-weight:700;cursor:pointer;background:#003B8B;color:#fff;display:block;text-align:center"><input type="file" id="cpShot" accept="image/*" multiple style="display:none">📷 スクショで入れる（8枚まで）</label>'
+    + '<button type="button" id="cpPasteBtn" style="margin-top:8px;padding:12px 14px;border-radius:8px;font-size:16px;font-weight:700;cursor:pointer;background:#fff;color:#003B8B;border:2px solid #003B8B;display:block;width:100%;box-sizing:border-box;text-align:center">📋 コピーしたやりとりを貼る</button>'
     + '<div style="font-size:12px;color:#718096;margin-top:4px">やりとりが続いているお客様は、上にさかのぼって前の流れも数枚撮ってください。パソコンなら画像をこの枠にドラッグするか、Cmd+Vで貼り付けても入ります</div>'
     + '<div id="cpShotSt" style="font-size:13px;color:#4A5568;margin-top:2px"></div>'
     + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">'
@@ -2358,7 +2359,7 @@ function cpasteBox() {
     + '<input id="cpSvc" style="' + inp + ';flex:2 1 200px" placeholder="サービス（例：ドラレコ）"></div>'
     + '<div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-weight:700;font-size:14px;color:#2D3748">やりとり</span>'
     + '<button type="button" id="cpNew" style="padding:6px 12px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #A0AEC0;background:#EDF2F7;color:#2D3748">別のお客様（全部消す）</button></div>'
-    + '<textarea id="cpText" rows="6" style="' + inp + '" placeholder="スクショの読み取り結果がここに入ります（文章を貼ってもOK）"></textarea>'
+    + '<textarea id="cpText" rows="6" style="' + inp + '" placeholder="ここに、コピーしたやりとりを貼れます（スクショの読み取り結果もここに入ります）"></textarea>'
     + '<div style="margin-top:6px;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 16px"><label style="white-space:nowrap"><input type="checkbox" id="cpFirst"> 最初の返信（名乗りを入れる）</label><label style="white-space:nowrap"><input type="checkbox" id="cpBooked"> 予約済み</label></div>'
     + '<input id="cpIntent" style="' + inp + '" placeholder="どう返したいか（例：14日午前で提案）">'
     + '<div style="margin-top:8px"><button type="button" id="cpGen" style="' + btn + ';background:#003B8B;color:#fff">下書きを作る</button></div>'
@@ -2501,6 +2502,22 @@ function cpasteBox() {
     if (!fs.length) return; // 文字の貼り付けはそのまま
     e.preventDefault(); readShots(fs);
   });
+  // コピーしたやりとりを貼る（2026-12-22 平川さん「スクショ以外の方法が欲しい」）：人がくらマでコピーした文を欄に足すだけ。くらマへは取りに行かない
+  function pasteAdd(txt) {
+    var t = v('cpText'), st = v('cpShotSt'), cur = t.value.trim(); txt = String(txt || '').replace(/\r/g, '').trim();
+    if (!txt) { st.textContent = 'コピーされた文がありません。くらマでやりとりをコピーしてから押してください'; return; }
+    if (cur && cur.indexOf(txt) !== -1) { st.textContent = '同じ文がもう入っています'; return; }
+    t.value = (cur ? cur + '\n\n' : '') + txt;
+    var n = t.value.length;
+    st.textContent = '貼りました（' + n + '字）。' + (n > 6000 ? '下書きに使うのは新しいほうの6,000字までです。' : '') + '最後の発言まで入っているか見て、「最初の返信」などのチェックを選んでから「下書きを作る」を押してください';
+    t.scrollTop = t.scrollHeight;
+    arrHint(t.value.trim());
+  }
+  d.querySelector('#cpPasteBtn').onclick = function() {
+    var byHand = function() { var t = v('cpText'); v('cpShotSt').textContent = '下の「やりとり」の欄を長押しして「ペースト」を選んでください'; t.focus(); t.scrollIntoView({ block: 'center' }); };
+    if (!navigator.clipboard || !navigator.clipboard.readText) { byHand(); return; }
+    navigator.clipboard.readText().then(pasteAdd, byHand);
+  };
   function readShots(files) {
     if (!files.length) return;
     if (files.length > 8) { alert('一度に読めるのは8枚までです。古いほうから8枚にします'); files = files.slice(0, 8); }
