@@ -156,7 +156,7 @@
   .hit { padding:6px 0; border-bottom:1px solid #F0E6CC; display:flex; justify-content:space-between; align-items:center; gap:8px; }
 
   /* くらマのタブ（2026-09-30・試験中は吉永さんだけ） */
-  .cstat { padding:8px 16px; font-size:12px; color:#4A5568; background:#F7FAFC; border-bottom:1px solid var(--line); }
+  .cstat { padding:10px 16px; font-size:14px; color:#4A5568; background:#F7FAFC; border-bottom:1px solid var(--line); }
   .cstat.bad { background:#FFF5F5; color:#C53030; font-weight:700; }
   .t-curama { background:#FFF4E5; color:#B35900; font-weight:700; }
   .t-unopened { background:#FDE8E8; color:#B42318; font-weight:700; }
@@ -241,6 +241,65 @@
   .rv-edit { display:block; width:100%; box-sizing:border-box; font:inherit; font-size:15px; line-height:1.7; border:1px solid #CBD5E0; border-radius:8px; padding:10px 12px; background:#fff; resize:vertical; min-height:150px; }
   .rv-cnt { font-size:11px; color:#718096; text-align:right; margin-top:3px; }
   .rv-guess1 { font-size:12px; color:var(--sub); margin-top:6px; }
+  /* ---- くらマの返信下書き（2026-12-22 作り直し）：押す所は高さ48px以上・入力欄は16px（iPhoneは16px未満だと欄を押したとき画面が拡大する） ---- */
+  #cpaste { padding:16px; background:#fff; font-size:16px; line-height:1.6; color:var(--ink); }
+  #cpaste h3 { margin:0; font-size:18px; font-weight:800; color:#003B8B; line-height:1.4; }
+  #cpaste .cp-top { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  #cpaste .cp-sec { margin-top:28px; }
+  #cpaste .cp-l .cp-sec { margin-top:0; }
+  #cpaste .cp-top h3 { white-space:nowrap; }
+  #cpaste .cp-note { font-size:14px; color:#4A5568; margin-top:6px; }
+  #cpaste .cp-pc { display:none; }
+  #cpaste .cp-lb { display:block; font-size:14px; font-weight:700; color:#2D3748; margin-top:16px; }
+  #cpaste input[type=text], #cpaste textarea, #cpaste select { width:100%; font:inherit; font-size:16px; font-weight:400; line-height:1.6; min-height:48px; color:var(--ink); background:#fff; border:1px solid #A0AEC0; border-radius:8px; padding:11px 12px; margin-top:4px; }
+  #cpaste textarea { display:block; resize:vertical; max-height:none; }
+  #cpaste ::placeholder { color:#718096; opacity:1; }
+  #cpaste input:focus-visible, #cpaste textarea:focus-visible, #cpaste select:focus-visible, #cpaste button:focus-visible, #cpaste summary:focus-visible, #cpaste label:focus-within { outline:3px solid #90B4E8; outline-offset:1px; }
+  #cpaste .cp-in { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:12px; }
+  #cpaste .cp-tile { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:88px; padding:10px 6px; border:2px solid #003B8B; border-radius:12px; background:#EEF4FF; color:#003B8B; font:inherit; font-size:16px; font-weight:800; line-height:1.4; text-align:center; cursor:pointer; }
+  #cpaste .cp-tile small { font-size:13px; font-weight:500; color:#2D3748; }
+  #cpaste.cp-drag .cp-l { outline:3px dashed #003B8B; outline-offset:10px; border-radius:8px; background:#EEF4FF; }
+  #cpaste .cp-two { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+  #cpaste .cp-chk { display:flex; align-items:center; gap:10px; min-height:56px; padding:8px 12px; border:1px solid #A0AEC0; border-radius:10px; font-size:16px; font-weight:700; line-height:1.35; cursor:pointer; user-select:none; -webkit-user-select:none; }
+  #cpaste .cp-chk small { display:block; font-size:13px; font-weight:500; color:#4A5568; }
+  #cpaste .cp-chk input { flex:0 0 24px; width:24px; height:24px; margin:0; accent-color:#003B8B; }
+  #cpaste .cp-chk:has(input:checked) { border-color:#003B8B; background:#EEF4FF; box-shadow:inset 0 0 0 1px #003B8B; }
+  #cpaste .cp-b { display:block; width:100%; min-height:52px; padding:12px 16px; border:0; border-radius:10px; background:#003B8B; color:#fff; font:inherit; font-size:17px; font-weight:800; line-height:1.4; cursor:pointer; margin-top:16px; }
+  #cpaste .cp-b:disabled { opacity:.6; }
+  #cpaste .cp-b.gr { background:#276749; }
+  #cpaste .cp-b.or { background:#B7500F; }
+  #cpaste .cp-b.wh { background:#fff; color:#2D3748; border:1px solid #A0AEC0; font-size:16px; font-weight:700; }
+  #cpaste #cpNew { flex:0 0 auto; width:auto; min-height:44px; padding:6px 12px; margin:0; font-size:14px; }
+  #cpaste #cpShotSt { font-size:15px; font-weight:700; color:#4A5568; margin-top:12px; padding:10px 12px; border-radius:8px; background:#F0F4FA; }
+  #cpaste #cpShotSt:empty { display:none; }
+  #cpaste #cpWarn { margin-top:12px; padding:12px; background:#FFF5F5; color:#C53030; border-radius:8px; font-size:15px; }
+  #cpaste .cp-empty { display:none; }
+  #cpaste #cpOut[style*="none"] ~ .cp-empty { display:block; margin-top:8px; padding:20px 16px; border:1px dashed #A0AEC0; border-radius:10px; color:#4A5568; font-size:15px; text-align:center; }
+  #cpaste details { border:1px solid #CBD5E0; border-radius:12px; margin-top:12px; background:#fff; }
+  #cpaste summary { display:flex; align-items:center; gap:8px; min-height:56px; padding:10px 14px; font-size:16px; font-weight:800; line-height:1.4; cursor:pointer; list-style:none; }
+  #cpaste summary::-webkit-details-marker { display:none; }
+  #cpaste summary::after { content:"＋"; margin-left:auto; color:#003B8B; font-size:20px; }
+  #cpaste details[open] summary::after { content:"−"; }
+  #cpaste .cp-body { padding:0 14px 16px; }
+  @media (min-width: 900px) {
+    /* くらマの下書きは一覧が無いので、画面の幅を全部使う（左にやりとり・右に下書き）。くらマの件を開いているとき（cmode）は今までどおり */
+    body.tabcur:not(.cmode) #list { flex:1 1 auto; width:auto; border-right:0; }
+    body.tabcur:not(.cmode) #thread, body.tabcur:not(.cmode) .emptyPane { display:none !important; }
+    body.tabcur:not(.cmode) .tabs div { flex:0 0 auto; padding:14px 24px; font-size:15px; }
+    #cpaste { max-width:1240px; margin:0 auto; padding:20px 32px 48px; }
+    #cpaste .cp-pc { display:inline; }
+    #cpaste .cp-cols { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:0 40px; align-items:start; }
+    #cpaste .cp-cols .cp-sec { margin-top:0; }
+    #cpaste .cp-top, #cpaste .cp-r .cp-sec:first-child h3 { min-height:44px; } #cpaste .cp-r .cp-sec:first-child h3 { display:flex; align-items:center; }
+    #cpaste .cp-r .cp-sec + .cp-sec { margin-top:28px; }
+    #cpaste .cp-tile { min-height:72px; }
+    #cpaste #cpText { min-height:380px; }
+    #cpaste #cpOut { min-height:320px; }
+    #cpaste .cp-more { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; align-items:start; margin-top:32px; padding-top:20px; border-top:1px solid var(--line); }
+    #cpaste .cp-more h3 { grid-column:1/-1; }
+    #cpaste details { margin-top:0; }
+    body.cmode #cpaste { padding:16px; } body.cmode #cpaste .cp-cols, body.cmode #cpaste .cp-more { display:block; } body.cmode #cpaste details { margin-top:12px; }
+  }
 </style>
 </head>
 <body class="nocur">
@@ -2050,7 +2109,7 @@ window.addEventListener('popstate', function() {
 document.getElementById('tCust').onclick = function(e) { e.preventDefault(); if (CUR && CUR.customer && CUR.customer.row) openStaffPage('?action=customerDetail&row=' + CUR.customer.row); return false; };
 document.getElementById('reload').onclick = function(e) { e.preventDefault(); manualReload(); };
 Array.prototype.forEach.call(document.querySelectorAll('.tabs div'), function(el) {
-  el.onclick = function() { Array.prototype.forEach.call(document.querySelectorAll('.tabs div'), function(x){ x.classList.remove('on'); }); el.classList.add('on'); TAB = el.getAttribute('data-tab'); var sq = document.getElementById('search'); if (sq.value) { sq.value = ''; } /* 検索中にタブを押したら検索を解除して切り替える（2026-09-15 吉永さん指摘「工場を押しても開かない」） */ var srw = document.querySelector('.srch'); if (srw) srw.style.display = TAB === 'curama' ? 'none' : ''; /* 2026-12-12 くらマのタブは貼って下書きだけ（お客様の一覧・検索は出さない） */ renderList(); ownbarUpdate(); if ((TAB === 'biz' || TAB === 'dead') && BIZ === null) loadBiz(false); };
+  el.onclick = function() { Array.prototype.forEach.call(document.querySelectorAll('.tabs div'), function(x){ x.classList.remove('on'); }); el.classList.add('on'); TAB = el.getAttribute('data-tab'); document.body.classList.toggle('tabcur', TAB === 'curama'); var sq = document.getElementById('search'); if (sq.value) { sq.value = ''; } /* 検索中にタブを押したら検索を解除して切り替える（2026-09-15 吉永さん指摘「工場を押しても開かない」） */ var srw = document.querySelector('.srch'); if (srw) srw.style.display = TAB === 'curama' ? 'none' : ''; /* 2026-12-12 くらマのタブは貼って下書きだけ（お客様の一覧・検索は出さない） */ renderList(); ownbarUpdate(); if ((TAB === 'biz' || TAB === 'dead') && BIZ === null) loadBiz(false); };
 });
 document.getElementById('search').addEventListener('input', function() { if (this.value.trim() && BIZ === null) loadBiz(false); renderList(); });
 document.getElementById('searchClear').onclick = function() { var i = document.getElementById('search'); i.value = ''; renderList(); i.focus(); };
@@ -2324,7 +2383,7 @@ var IS_MAC = /Macintosh/.test(navigator.userAgent || '') && !(navigator.maxTouch
 function curamaStatusHtml() {
   var st = CSTATUS || {};
   // 2026-12-11 くらマFAQ 2.2 に合わせて、くらマの自動取り込みは止めている。新着はくらマのアプリで見て、下の箱に貼って下書きを作る
-  if (st.error && st.error.indexOf('停止中') !== -1) return '<div class="cstat">くらマの自動取り込みは止めています（くらマの規約に合わせて）。新着はくらマのアプリで確認し、やりとりをスクショして下の「スクショで入れる」から入れてください。送るのはくらマのアプリからです。</div>';
+  if (st.error && st.error.indexOf('停止中') !== -1) return '<div class="cstat">新着の確認と送信は、くらマのアプリで。ここでは返信の下書きを作ります。</div>';
   if (!st.lastOkAt) return '<div class="cstat bad">くらマをまだ読めていません</div>';
   var age = Math.round((Date.now() - st.lastOkAt) / 60000);
   var hm = new Date(st.lastOkAt).toTimeString().slice(0, 5);
@@ -2346,49 +2405,46 @@ var CPASTE_EL = null;
 function cpasteBox() {
   if (CPASTE_EL) return CPASTE_EL;
   var d = document.createElement('div'); d.id = 'cpaste';
-  d.style.cssText = 'margin:10px;padding:12px;border:2px solid #003B8B;border-radius:10px;background:#fff';
-  var inp = 'width:100%;box-sizing:border-box;padding:8px;border:1px solid #CBD5E0;border-radius:6px;font-size:15px;margin-top:4px';
-  var btn = 'padding:10px 14px;border-radius:8px;font-size:15px;font-weight:700;cursor:pointer;border:none';
-  d.innerHTML = '<div style="font-weight:700;font-size:16px;color:#003B8B">📋 くらマの返信下書き</div>'
-    + '<label style="margin-top:8px;padding:12px 14px;border-radius:8px;font-size:16px;font-weight:700;cursor:pointer;background:#003B8B;color:#fff;display:block;text-align:center"><input type="file" id="cpShot" accept="image/*" multiple style="display:none">📷 スクショで入れる（8枚まで）</label>'
-    + '<button type="button" id="cpPasteBtn" style="margin-top:8px;padding:12px 14px;border-radius:8px;font-size:16px;font-weight:700;cursor:pointer;background:#fff;color:#003B8B;border:2px solid #003B8B;display:block;width:100%;box-sizing:border-box;text-align:center">📋 コピーしたやりとりを貼る</button>'
-    + '<div style="font-size:12px;color:#718096;margin-top:4px">やりとりが続いているお客様は、上にさかのぼって前の流れも数枚撮ってください。パソコンなら画像をこの枠にドラッグするか、Cmd+Vで貼り付けても入ります</div>'
-    + '<div id="cpShotSt" style="font-size:13px;color:#4A5568;margin-top:2px"></div>'
-    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">'
-    + '<input id="cpName" style="' + inp + ';flex:1 1 140px" placeholder="お名前（名字）">'
-    + '<input id="cpSvc" style="' + inp + ';flex:2 1 200px" placeholder="サービス（例：ドラレコ）"></div>'
-    + '<div style="margin-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px"><span style="font-weight:700;font-size:14px;color:#2D3748">やりとり</span>'
-    + '<button type="button" id="cpNew" style="padding:6px 12px;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;border:1px solid #A0AEC0;background:#EDF2F7;color:#2D3748">別のお客様（全部消す）</button></div>'
-    + '<textarea id="cpText" rows="6" style="' + inp + '" placeholder="ここに、コピーしたやりとりを貼れます（スクショの読み取り結果もここに入ります）"></textarea>'
-    + '<div style="margin-top:6px;font-size:14px;display:flex;flex-wrap:wrap;gap:4px 16px"><label style="white-space:nowrap"><input type="checkbox" id="cpFirst"> 最初の返信（名乗りを入れる）</label><label style="white-space:nowrap"><input type="checkbox" id="cpBooked"> 予約済み</label></div>'
-    + '<input id="cpIntent" style="' + inp + '" placeholder="どう返したいか（例：14日午前で提案）">'
-    + '<div style="margin-top:8px"><button type="button" id="cpGen" style="' + btn + ';background:#003B8B;color:#fff">下書きを作る</button></div>'
-    + '<div id="cpArrHint"></div>'
-    + '<div id="cpWarn" style="display:none;margin-top:8px;padding:8px;background:#FFF5F5;color:#C53030;border-radius:6px;font-size:14px"></div>'
-    + '<textarea id="cpOut" rows="8" style="' + inp + ';display:none" placeholder="下書き（直してからコピー）"></textarea>'
-    + '<div id="cpOutBtns" style="display:none;margin-top:8px;gap:8px;flex-wrap:wrap"><button type="button" id="cpCopy" style="' + btn + ';background:#2F855A;color:#fff">コピーする</button>'
-    + '<button type="button" id="cpClear" style="' + btn + ';background:#EDF2F7;color:#2D3748">次の件へ（全部消す）</button></div>'
-    + '<div style="margin-top:12px;padding-top:10px;border-top:1px dashed #CBD5E0">'
-    + '<div style="font-weight:700;font-size:14px">📅 くらマで予約を確定したら</div>'
-    + '<div style="font-size:12px;color:#718096;margin-top:2px">くらマの予約詳細の画面（名前・住所・電話・日時が出ている画面）もスクショして読み取ってから押すと、全部入った状態で予約登録が開きます。中身を確かめてから登録してください</div>'
-    + '<div style="margin-top:8px"><button type="button" id="cpBook" style="' + btn + ';background:#2B6CB0;color:#fff">予約登録を開く（入力済み）</button></div>'
-    + '<div style="margin-top:12px;font-weight:700;font-size:14px">✉️ 確定のメッセージ</div>'
-    + '<div style="font-size:12px;color:#718096;margin-top:2px">くらマで確定を押したあとに送る文です。雛形の文に、日時・お車・作業・作業時間を入れて、上の下書きの欄に出します</div>'
-    + '<div style="margin-top:6px;font-size:14px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px">'
-    + '<label style="white-space:nowrap">担当 <select id="cpStaff" style="font-size:15px;padding:4px 6px;border:1px solid #CBD5E0;border-radius:6px"><option value="未定">未定</option><option value="吉永">吉永</option><option value="高橋">高橋</option><option value="2名">吉永＋高橋</option></select></label>'
-    + '<label style="white-space:nowrap"><input type="checkbox" id="cpNewCust" checked> 初めてのお客様（当日確認の3つの質問を入れる）</label></div>'
-    + '<div style="margin-top:8px"><button type="button" id="cpConfirm" style="' + btn + ';background:#2F855A;color:#fff">確定のメッセージを作る</button></div></div>'
-    + '<div style="margin-top:12px;padding-top:10px;border-top:1px dashed #CBD5E0">'
-    + '<div style="font-weight:700;font-size:14px">🚗 到着前の連絡の返事が来たら</div>'
-    + '<div style="font-size:12px;color:#718096;margin-top:2px">「到着前のご連絡は必要でしょうか？」にお客様が答えたら、ここで記録します。お名前で予定を探して、電話／メッセージ／不要を押すだけです</div>'
-    + '<div style="display:flex;gap:6px;margin-top:6px"><input id="cpArrName" style="' + inp + ';margin-top:0;flex:1 1 auto" placeholder="お名前（名字だけでOK）"><button type="button" id="cpArrFind" style="' + btn + ';background:#fff;color:#003B8B;border:1.5px solid #003B8B;white-space:nowrap">予定を探す</button></div>'
-    + '<div id="cpArrList" style="margin-top:6px"></div></div>'
-    + '<div style="margin-top:12px;padding-top:10px;border-top:1px dashed #CBD5E0">'
-    + '<div style="font-weight:700;font-size:14px">🔁 判断が要るとき（適合・料金表にない金額・不具合など）</div>'
-    + '<input id="cpQ" style="' + inp + '" placeholder="聞きたいこと（例：N-BOX JF3に前後ドラレコは付く？）">'
-    + '<div style="margin-top:8px">'
-    + '<button type="button" id="cpAsk" style="' + btn + ';background:#DD6B20;color:#fff">吉永さんに回す</button></div>'
-    + '<div style="font-size:12px;color:#718096;margin-top:4px">貼ったやりとりの最後の部分・聞きたいこと・いまの下書きが、Chatworkの2人のルームに届きます</div></div>';
+  var btn = 'padding:10px 14px;min-height:48px;border-radius:8px;font-size:16px;font-weight:700;cursor:pointer;border:none'; // 予定の候補・到着前の連絡のカードで使う
+  d.innerHTML = '<div class="cp-cols"><div class="cp-l">'
+    + '<div class="cp-sec"><div class="cp-top"><h3>1　やりとりを入れる</h3><button type="button" id="cpNew" class="cp-b wh">別のお客様へ</button></div>'
+    + '<div class="cp-in"><label class="cp-tile"><input type="file" id="cpShot" accept="image/*" multiple style="position:absolute;opacity:0;width:1px;height:1px"><span>📷 スクショ</span><small>一度に8枚まで</small></label>'
+    + '<button type="button" id="cpPasteBtn" class="cp-tile"><span>📋 コピーを貼る</span><small>コピーした文</small></button></div>'
+    + '<div class="cp-note">前の流れと、お客様の最後の返事まで入れてください。9枚以上は、古いほうから2回に分けて入れられます。<span class="cp-pc">画像は、この画面のどこにドラッグしても、Cmd+Vでも入ります。</span></div>'
+    + '<div id="cpShotSt" role="status"></div>'
+    + '<div class="cp-two"><label class="cp-lb">お名前<input type="text" id="cpName" placeholder="名字だけでOK"></label><label class="cp-lb">サービス<input type="text" id="cpSvc" placeholder="例：ドラレコ"></label></div>'
+    + '<label class="cp-lb">やりとり<textarea id="cpText" rows="7" placeholder="読み取った文や、コピーした文がここに入ります。直接貼っても大丈夫です"></textarea></label>'
+    + '<div id="cpArrHint"></div></div>'
+    + '</div><div class="cp-r">'
+    + '<div class="cp-sec"><h3>2　返し方を選ぶ</h3>'
+    + '<div class="cp-two" style="margin-top:12px"><label class="cp-chk"><input type="checkbox" id="cpFirst"><span>最初の返信<small>名乗りを入れる</small></span></label><label class="cp-chk"><input type="checkbox" id="cpBooked"><span>予約済み<small>予約のあと</small></span></label></div>'
+    + '<label class="cp-lb">どう返したいか（なくてもOK）<input type="text" id="cpIntent" placeholder="例：14日午前で提案"></label>'
+    + '<button type="button" id="cpGen" class="cp-b">下書きを作る</button></div>'
+    + '<div class="cp-sec"><h3>3　直してコピーする</h3>'
+    + '<div id="cpWarn" style="display:none"></div>'
+    + '<textarea id="cpOut" rows="9" style="display:none" aria-label="下書き"></textarea>'
+    + '<div class="cp-empty">「下書きを作る」を押すと、ここに出ます</div>'
+    + '<div id="cpOutBtns" style="display:none;flex-direction:column"><button type="button" id="cpCopy" class="cp-b gr">コピーする</button>'
+    + '<div class="cp-note">コピーしたら、くらマのアプリに貼って送ってください</div>'
+    + '<button type="button" id="cpClear" class="cp-b wh">次の件へ（全部消す）</button></div></div>'
+    + '</div></div>'
+    + '<div class="cp-more cp-sec"><h3>ほかにすること</h3>'
+    + '<details' + (isDesktop() ? ' open' : '') + '><summary>🔁 吉永さんに回す</summary><div class="cp-body">'
+    + '<div class="cp-note" style="margin-top:0">適合、料金表にない金額、不具合など、判断が要るときに。やりとりの最後と、いまの下書きも一緒にChatworkへ届きます</div>'
+    + '<label class="cp-lb">聞きたいこと<input type="text" id="cpQ" placeholder="例：N-BOX JF3に前後ドラレコは付く？"></label>'
+    + '<button type="button" id="cpAsk" class="cp-b or">吉永さんに回す</button></div></details>'
+    + '<details' + (isDesktop() ? ' open' : '') + '><summary>📅 くらマで予約を確定したら</summary><div class="cp-body">'
+    + '<div class="cp-note" style="margin-top:0"><b>予約登録：</b>予約詳細の画面（名前・住所・電話・日時）も上に入れてから押すと、入力済みで開きます。中身を確かめて登録してください</div>'
+    + '<button type="button" id="cpBook" class="cp-b">予約登録を開く（入力済み）</button>'
+    + '<div class="cp-note" style="margin-top:20px"><b>確定のメッセージ：</b>雛形に日時・お車・作業を入れて、「3」の欄に出します</div>'
+    + '<label class="cp-lb">担当<select id="cpStaff"><option value="未定">未定</option><option value="吉永">吉永</option><option value="高橋">高橋</option><option value="2名">吉永＋高橋</option></select></label>'
+    + '<label class="cp-chk" style="margin-top:12px"><input type="checkbox" id="cpNewCust" checked><span>初めてのお客様<small>当日確認の3つの質問を入れる</small></span></label>'
+    + '<button type="button" id="cpConfirm" class="cp-b gr">確定のメッセージを作る</button></div></details>'
+    + '<details' + (isDesktop() ? ' open' : '') + '><summary>🚗 到着前の連絡の返事が来たら</summary><div class="cp-body">'
+    + '<div class="cp-note" style="margin-top:0">お客様の答え（電話／メッセージ／不要）をカレンダーに記録します。お客様には何も送られません</div>'
+    + '<label class="cp-lb">お名前<input type="text" id="cpArrName" placeholder="名字だけでOK"></label>'
+    + '<button type="button" id="cpArrFind" class="cp-b">予定を探す</button>'
+    + '<div id="cpArrList" style="margin-top:12px"></div></div></details></div>';
   CPASTE_EL = d;
   function v(id) { return document.getElementById(id); }
   // くらマのお客様の到着前の連絡（2026-12-16）：名前で予定を探し、選ぶ画面（電話／メッセージ／不要）で記録。Chatworkに書かなくてよくなった
@@ -2466,6 +2522,11 @@ function cpasteBox() {
     }).catch(function() {});
   }
   d.querySelector('#cpArrName').onkeydown = function(e) { if (e.key === 'Enter' && !e.isComposing) arrFind(); };
+  // 下書きが出たら：スマホは全文の高さにして（欄の中でスクロールさせない）、そこまで画面を動かす
+  function outShow() {
+    var o = v('cpOut'); if (!isDesktop()) { o.style.height = 'auto'; o.style.height = (o.scrollHeight + 6) + 'px'; }
+    (v('cpWarn').style.display === 'block' ? v('cpWarn') : o).scrollIntoView({ block: isDesktop() ? 'nearest' : 'center', behavior: 'smooth' });
+  }
   function genLabel() { v('cpGen').textContent = v('cpOut').value.trim() ? '下書きを作り直す' : '下書きを作る'; }
   d.querySelector('#cpGen').onclick = function() {
     var b = this, text = v('cpText').value.trim();
@@ -2478,6 +2539,7 @@ function cpasteBox() {
       var o = v('cpOut'); o.value = r.text; o.style.display = 'block'; v('cpOutBtns').style.display = 'flex'; genLabel();
       var w = v('cpWarn'), notes = (r.warnings || []).slice();
       if (notes.length) { w.innerHTML = '⚠ ' + notes.map(esc).join('<br>⚠ '); w.style.display = 'block'; } else w.style.display = 'none';
+      outShow();
       toast('下書きを入れました（' + (r.as || '') + 'の名前）。直してからコピーしてください');
       var sst = v('cpShotSt'); if (sst && /下書きを作る/.test(sst.textContent)) sst.textContent = '読み取りと下書きができました。上の読み取った文に読み間違いが無いかも見てください';
     }).catch(function(e) { b.disabled = false; genLabel(); alert('通信エラー: ' + ((e && e.message) || e)); });
@@ -2488,13 +2550,17 @@ function cpasteBox() {
     readShots(files);
   };
   // ドラッグで落とす・Cmd+Vで貼る（2026-12-13）：パソコンで対応するとき用。読み取り以降はボタンと同じ
-  d.addEventListener('dragover', function(e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') !== -1) { e.preventDefault(); d.style.background = '#EBF4FF'; } });
-  d.addEventListener('dragleave', function(e) { if (!d.contains(e.relatedTarget)) d.style.background = '#fff'; });
-  d.addEventListener('drop', function(e) {
-    d.style.background = '#fff';
-    var fs = Array.prototype.filter.call((e.dataTransfer && e.dataTransfer.files) || [], function(f) { return /^image\//.test(f.type); });
-    if (!fs.length) return;
-    e.preventDefault(); readShots(fs);
+  // 2026-12-22：くらマのタブが出ている間は画面のどこに落としても入る（枠の外に落とすと、ブラウザが画像を開いて書きかけが消えるため）
+  function cpDragOn(e) { return d.isConnected && d.offsetParent && e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types || [], 'Files') !== -1; }
+  document.addEventListener('dragover', function(e) { if (cpDragOn(e)) { e.preventDefault(); d.classList.add('cp-drag'); } });
+  document.addEventListener('dragleave', function(e) { if (!e.relatedTarget) d.classList.remove('cp-drag'); });
+  document.addEventListener('drop', function(e) {
+    d.classList.remove('cp-drag');
+    if (!cpDragOn(e)) return;
+    e.preventDefault();
+    var fs = Array.prototype.filter.call(e.dataTransfer.files || [], function(f) { return /^image\//.test(f.type); });
+    if (!fs.length) { alert('画像ではないので入れられません。スクショの画像を落としてください'); return; }
+    readShots(fs);
   });
   document.addEventListener('paste', function(e) {
     if (!d.isConnected || !d.offsetParent) return; // くらマの箱が出ているときだけ
@@ -2521,7 +2587,7 @@ function cpasteBox() {
     var nm = custNameOf(txt), el = v('cpName'), cur = el.value.replace(/\s*(様|さん)\s*$/, '').replace(/[\s　]/g, ''), k = nm.replace(/[\s　]/g, '');
     if (!nm) return cur ? '' : 'お名前は読み取れませんでした。お名前の欄に名字を入れてください。';
     if (!cur) { el.value = nm; return ''; }
-    return cur.indexOf(k) === 0 || k.indexOf(cur) === 0 ? '' : '⚠ お名前が違います（欄は' + cur + 'さん・いま入れた文は' + k + 'さん）。別のお客様なら「別のお客様（全部消す）」を押してから入れ直してください。';
+    return cur.indexOf(k) === 0 || k.indexOf(cur) === 0 ? '' : '⚠ お名前が違います（欄は' + cur + 'さん・いま入れた文は' + k + 'さん）。別のお客様なら「別のお客様へ」（全部消えます）を押してから入れ直してください。';
   }
   // コピーしたやりとりを貼る（2026-12-22 平川さん「スクショ以外の方法が欲しい」）：人がくらマでコピーした文を欄に足すだけ。くらマへは取りに行かない
   function pasteAdd(txt) {
@@ -2585,7 +2651,7 @@ function cpasteBox() {
       var o = v('cpOut'); o.value = r.text; o.style.display = 'block'; v('cpOutBtns').style.display = 'flex';
       var w = v('cpWarn'), notes = (r.blanks || []).map(function(x) { return /^⚠/.test(x) ? x.replace(/^⚠\s*/, '') : '埋まっていない欄：' + x; });
       if (notes.length) { w.innerHTML = '⚠ ' + notes.map(esc).join('<br>⚠ '); w.style.display = 'block'; } else w.style.display = 'none';
-      o.scrollIntoView({ block: 'center', behavior: 'smooth' });
+      outShow();
       toast('確定のメッセージを入れました。「〇」の欄を埋めてからコピーしてください');
     }).catch(function(e) { reset(); alert('通信エラー: ' + ((e && e.message) || e)); });
   };
