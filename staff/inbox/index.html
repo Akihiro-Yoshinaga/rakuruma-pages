@@ -433,6 +433,7 @@
       <div class="bf"><span>部品</span><input id="cbkParts" placeholder="持ち込み機器（メーカー丨型番）"></div>
       <div class="bf"><span>作業内容</span><input id="cbkMenu" placeholder="例：カーナビ取付"></div>
       <div class="bf"><span>料金</span><input id="cbkPrice" inputmode="numeric" placeholder="円（くらマの合計）"></div>
+      <div class="bf"><span>うち部品代</span><input id="cbkPartsCost" inputmode="numeric" placeholder="円（当店で用意するときだけ。発注書の工賃から引く）"></div>
       <div class="bf"><span>支払い</span><input id="cbkPay" placeholder="例：オンラインカード決済"></div>
       <div class="bf"><span>備考</span><textarea id="cbkNote" rows="4"></textarea></div>
       <div class="bf"><span>担当</span><div id="cbkStaff" style="flex:1;display:flex;gap:6px;flex-wrap:wrap"></div></div>
@@ -3140,6 +3141,7 @@ function curamaBooking(it) {
     document.getElementById('cbkParts').value = d.parts || '';
     document.getElementById('cbkMenu').value = d.menu || '';
     document.getElementById('cbkPrice').value = d.price ? String(d.price) : '';
+    document.getElementById('cbkPartsCost').value = '';
     document.getElementById('cbkPay').value = d.payment || '';
     document.getElementById('cbkNote').value = d.note || '';
     var du = r.duration || {}; fillDurSelect(document.getElementById('cbkDur'), du.minutes || null, false); showDurNote(document.getElementById('cbkDurNote'), du.minutes || null, du.reason, du.from);
@@ -3162,6 +3164,9 @@ function curamaBookingRegister(again) {
   var g = function(id) { return document.getElementById(id).value.trim(); };
   var d = { name: g('cbkName'), phone: g('cbkPhone'), address: g('cbkAddr'), visitDate: g('cbkDate'), car: g('cbkCar'), parts: g('cbkParts'), menu: g('cbkMenu'), price: g('cbkPrice'), payment: g('cbkPay'), note: g('cbkNote'), staff: staffSelectedIn('cbkStaff'), durationMin: g('cbkDur') };
   Object.assign(d, washFieldsValue('cbkStaff'));
+  // 部品代は備考の1行目で渡す（予約管理GASが読み、料金から引いて発注書の工賃にする・2026-12-25）
+  var partsCost = g('cbkPartsCost').replace(/[０-９]/g, function(c) { return String.fromCharCode(c.charCodeAt(0) - 0xFEE0); }).replace(/[^\d]/g, '');
+  if (partsCost) d.note = '部品代：' + partsCost + '円' + (d.note ? '\n' + d.note : '');
   d.iidaParking = iidaPValue('cbkStaff');
   if (d.staff.indexOf('飯田') >= 0 && !d.iidaParking) { alert('飯田さん担当なので、駐車場のあり/なしを選んでください'); return; }
   if (!d.name) { alert('お客様名を入れてください'); return; }
@@ -3171,7 +3176,7 @@ function curamaBookingRegister(again) {
   if (!d.durationMin) { alert('作業時間を選んでください。決められないときは吉永さんに確認してください'); return; }
   if (!washFieldsWarn('cbkStaff', d.staff)) return;
   var when = d.visitDate.replace('T', ' ');
-  if (!confirm((again ? '【登録済みの件をもう一度登録します】\n' : '') + 'この内容で予約登録します。予約一覧・カレンダー・顧客管理に入り、Chatwork通知も行われます。\n\n' + d.name + '\n' + when + '〜（' + durLabel(d.durationMin) + '）\n' + d.car + '／' + d.menu + (d.price ? '\n料金：' + d.price + '円' : '') + '\n担当：' + d.staff.join('・') + (d.iidaParking ? '（P' + d.iidaParking + '）' : '') + washSummaryText('cbkStaff'))) return;
+  if (!confirm((again ? '【登録済みの件をもう一度登録します】\n' : '') + 'この内容で予約登録します。予約一覧・カレンダー・顧客管理に入り、Chatwork通知も行われます。\n\n' + d.name + '\n' + when + '〜（' + durLabel(d.durationMin) + '）\n' + d.car + '／' + d.menu + (d.price ? '\n料金：' + d.price + '円' : '') + (partsCost ? '（うち部品代 ' + partsCost + '円）' : '') + '\n担当：' + d.staff.join('・') + (d.iidaParking ? '（P' + d.iidaParking + '）' : '') + washSummaryText('cbkStaff'))) return;
   if (!CBOOK_REQ_ID) { try { CBOOK_REQ_ID = crypto.randomUUID(); } catch (e) { CBOOK_REQ_ID = 'cb' + Date.now() + Math.random().toString(16).slice(2); } }
   var btn = document.getElementById(again ? 'cbkAgain' : 'cbkRegister'); var label = btn.textContent; btn.textContent = '登録中…'; btn.style.pointerEvents = 'none';
   api({ op: 'curamaBookingRegister', id: it.id, data: d, requestId: CBOOK_REQ_ID, again: again ? 1 : 0 }).then(function(r) {
