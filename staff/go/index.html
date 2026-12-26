@@ -34,7 +34,9 @@
     StaffTicket.clear();
     var state = 'go__' + q;
     var url = 'https://access.line.me/oauth2/v2.1/authorize?response_type=code&client_id=' + LINE_CHANNEL_ID
-      + '&redirect_uri=' + encodeURIComponent(CALLBACK_URL) + '&state=' + encodeURIComponent(state) + '&scope=profile&initial_amr_display=lineqr';
+      + '&redirect_uri=' + encodeURIComponent(CALLBACK_URL) + '&state=' + encodeURIComponent(state) + '&scope=profile'
+      // スマホではQR指定を外す（同じ端末のQRは読めず行き止まりになる・2026-12-26）
+      + (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ? '' : '&initial_amr_display=lineqr');
     msg.textContent = 'スタッフ用のページです。LINEでログインしてください。';
     act.innerHTML = '<a class="btn" href="' + url + '">LINEでログイン</a>';
   }

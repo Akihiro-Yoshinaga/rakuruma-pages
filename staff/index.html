@@ -258,7 +258,8 @@ document.getElementById('loginBtn').href =
   + '&state=' + encodeURIComponent(NEXT_PATH ? 'next__' + NEXT_PATH : 'staffHome')
   + '&scope=profile'
   // PCではQRログインを最初から出す（メール＋パスワード＋2段階認証を省く）。スマホのLINEアプリ内では影響なし
-  + '&initial_amr_display=lineqr';
+  // スマホではQR指定を外す（同じ端末のQRは読めず行き止まりになる・2026-12-26）
+  + (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent) ? '' : '&initial_amr_display=lineqr');
 
 (function init() {
   var token = '';
