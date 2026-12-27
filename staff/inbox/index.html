@@ -1961,7 +1961,7 @@ function bookExtraCars() {
     var a = l.split(/[｜|]/).map(function(x) { return x.trim(); }); return { car: a[0] || '', menu: a[1] || '', price: a[2] || '' };
   }).filter(function(c) { return c.car; });
 }
-document.getElementById('bookRegister').onclick = function() {
+function factoryBookRegister(force) {
   var it = CUR; if (!it) return;
   var d = { uid: it.uid, partner: document.getElementById('bkPartner').value.trim(), visitDate: document.getElementById('bkDate').value, car: document.getElementById('bkCar').value.trim(), menu: document.getElementById('bkMenu').value.trim(), address: document.getElementById('bkAddr').value.trim(), note: document.getElementById('bkNote').value.trim(), price: document.getElementById('bkPrice').value.trim(), staff: bookStaffSelected(), extraCars: bookExtraCars() };
   Object.assign(d, washFieldsValue('bkStaff'));
@@ -1975,10 +1975,12 @@ document.getElementById('bookRegister').onclick = function() {
   var when = d.visitDate.replace('T', ' ');
   if (!confirm('この内容で予約登録します。カレンダー登録とChatwork通知も行われます。\n\n' + d.partner + '\n' + when + '\n' + d.car + '／' + d.menu + (d.extraCars.length ? '\n＋' + d.extraCars.length + '台' : '') + '\n担当：' + d.staff.join('・') + (d.iidaParking ? '（P' + d.iidaParking + '）' : '') + (d.price ? '\n料金：' + d.price + '円' : '') + washSummaryText('bkStaff'))) return;
   if (!BOOK_REQ_ID) { try { BOOK_REQ_ID = crypto.randomUUID(); } catch (e) { BOOK_REQ_ID = 'ib' + Date.now() + Math.random().toString(16).slice(2); } }
-  d.requestId = BOOK_REQ_ID;
+  d.requestId = BOOK_REQ_ID; d.force = force === true ? '1' : '';
   var btn = document.getElementById('bookRegister'); btn.textContent = '登録中…'; btn.style.pointerEvents = 'none';
   api({ op:'bookingRegister', data: d }).then(function(r) {
     btn.textContent = 'この内容で予約登録する'; btn.style.pointerEvents = '';
+    // 同じ工場・同じ日・同じ車種の予約がある（2026-12-27）。別の車のときだけ、確かめて登録する
+    if (!r.ok && r.alreadyRegistered) { if (confirm((r.error || 'すでに登録があります') + '。\n\n別の車・別の予約ですか？「OK」を押すと、それでも登録する確認に進みます。')) factoryBookRegister(true); return; }
     if (!r.ok) { alert('登録できませんでした: ' + (r.error || '')); return; }
     BOOK_REQ_ID = null;
     var res = document.getElementById('bkResult');
@@ -1988,7 +1990,8 @@ document.getElementById('bookRegister').onclick = function() {
     toast('予約登録しました');
     it.needsReply = false; it.unread = 0; renderList();
   }).catch(function(e) { btn.textContent = 'この内容で予約登録する'; btn.style.pointerEvents = ''; alert('通信エラー: ' + ((e && e.message) || e) + '\n登録されたかは予約一覧かカレンダーで確認してください。同じ内容でもう一度押しても二重登録にはなりません'); });
-};
+}
+document.getElementById('bookRegister').onclick = function() { factoryBookRegister(false); };
 document.getElementById('bookOpen').onclick = function() {
   var d = { partner: document.getElementById('bkPartner').value.trim(), visitDate: document.getElementById('bkDate').value, car: document.getElementById('bkCar').value.trim(), menu: document.getElementById('bkMenu').value.trim(), address: document.getElementById('bkAddr').value.trim(), note: document.getElementById('bkNote').value.trim(), price: document.getElementById('bkPrice').value.trim(), extraCars: bookExtraCars() };
   if (!d.partner) { alert('工場名を入れてください'); return; }
