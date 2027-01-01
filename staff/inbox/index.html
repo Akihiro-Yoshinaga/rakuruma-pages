@@ -42,6 +42,22 @@
   .m { font-size:13px; color:#8E95A0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; margin-top:3px; line-height:1.4; }
   .tag { display:inline-block; font-size:10.5px; font-weight:600; border-radius:4px; padding:1px 6px; margin-top:5px; margin-right:4px; background:#F1F3F5; color:#5A6472; line-height:1.5; }
   .t-sched { background:#E5EEFA; color:#1F4E9C; font-weight:700; }
+  /* SNSタブ（2027-01-01） */
+  .tabs { overflow-x:auto; scrollbar-width:none; } .tabs::-webkit-scrollbar { display:none; } .tabs div { padding-left:6px; padding-right:6px; }
+  #snsBox { max-width:760px; margin:0 auto; padding:10px 12px 60px; }
+  .sns-bar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:8px; }
+  .sns-bar span[data-sf] { font-size:13px; font-weight:700; color:#4A5568; border:1.5px solid #CBD5E0; border-radius:18px; padding:8px 15px; cursor:pointer; background:#fff; }
+  .sns-bar span.on { background:var(--navy); color:#fff; border-color:var(--navy); }
+  .sns-bar small { margin-left:auto; font-size:12px; color:#718096; }
+  .sns-warn { font-size:13px; line-height:1.6; background:#FFF7E6; border:1px solid #F6AD55; color:#7B341E; border-radius:8px; padding:8px 12px; margin-bottom:8px; }
+  .sns-c { background:#fff; border:1px solid #E2E8F0; border-radius:12px; padding:12px 14px; margin-bottom:10px; }
+  .sns-h { display:flex; gap:8px; align-items:center; font-size:15px; font-weight:700; } .sns-h > span:nth-child(2) { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .sns-h time { margin-left:auto; font-size:12px; font-weight:400; color:#718096; white-space:nowrap; }
+  .sns-ch { font-size:11px; font-weight:700; border-radius:4px; padding:2px 7px; white-space:nowrap; } .sns-ch.ig_comment { background:#FCE8F1; color:#A3195B; } .sns-ch.ig_dm { background:#F0E8FC; color:#5B2BA0; } .sns-ch.yt { background:#FDE8E8; color:#B01818; }
+  .sns-p { font-size:12px; color:#718096; margin-top:4px; }
+  .sns-t { font-size:15px; line-height:1.65; margin-top:8px; white-space:pre-wrap; overflow-wrap:anywhere; } .sns-t.me { background:#EEF4FF; border-radius:8px; padding:7px 10px; } .sns-t b { font-size:12px; color:#4A5568; display:block; }
+  .sns-c textarea { width:100%; box-sizing:border-box; margin-top:10px; font-size:16px; line-height:1.5; padding:9px 10px; border:1px solid #CBD5E0; border-radius:8px; font-family:inherit; min-height:64px; }
+  .sns-b { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; align-items:center; } .sns-b .abtn { font-size:13px; padding:10px 13px; } .sns-b .abtn.send { background:var(--navy); color:#fff; } .sns-b .abtn.off { opacity:.45; pointer-events:none; }
+  .sns-n { font-size:12px; color:#718096; } .sns-n.bad { color:#C53030; font-weight:700; }
   .frbox { margin:8px 12px 0; padding:8px 12px; background:#FFF7E6; border:1px solid #DD6B20; border-radius:10px; font-size:13px; line-height:1.5; }
   .frbox .frh { font-weight:800; color:#B05A00; }
   .frbox .fr { border-top:1px solid #F6D3A8; padding:6px 0 2px; margin-top:6px; }
@@ -334,7 +350,7 @@
 <div id="list">
   <div class="top"><a class="back" href="/staff/" style="color:#fff;text-decoration:none">‹</a><div class="ttl">受信箱</div><div class="cnt" id="cnt"></div><a class="lnk" id="reload" href="#">更新</a></div>
   <div class="tabs">
-    <div class="on" data-tab="all">お客様</div><div data-tab="biz">工場・取引先</div><div data-tab="curama" id="tabCurama" style="display:none">くらマ</div><div data-tab="dead" id="tabDead">デッドニング東京</div>
+    <div class="on" data-tab="all">お客様</div><div data-tab="biz">工場・取引先</div><div data-tab="curama" id="tabCurama" style="display:none">くらマ</div><div data-tab="dead" id="tabDead">デッドニング東京</div><div data-tab="sns" id="tabSns" style="display:none">SNS</div>
   </div>
   <div class="ownbar" id="ownbar"><span data-f="me" class="on">自分の番</span><span data-f="all">全部</span><span class="own-cnt" id="ownCnt"></span></div>
   <div class="srch"><input id="search" type="search" placeholder="お客様を検索（名前・車種・本文）" autocomplete="off"><span id="searchClear" style="display:none">×</span></div>
@@ -724,7 +740,7 @@ function manualReload() {
   if (LIST_MANUAL) return;
   LIST_MANUAL = true; MANUAL_PENDING = 2; MANUAL_MSGS = [];
   var rb = document.getElementById('reload'); rb.textContent = '更新中…'; rb.style.opacity = '.7';
-  loadList(true); loadBiz(true, true); loadCurama(true);
+  loadList(true); loadBiz(true, true); loadCurama(true); if (TAB === 'sns') loadSns(true);
 }
 // 開いたとき・画面に戻ったとき（2026-09-26 吉永さん要望「工場もお客様も開いたら更新されているように」）：
 // 保存済みの一覧を先に出し、お客様と工場・取引先を同時にキャッシュ無しで取り直す。数秒内の二重起動（visibilitychange＋pageshow）は1回にまとめる
@@ -746,6 +762,7 @@ function loadList(manual, force) {
     }
     if (!Array.isArray(r.items)) { if (!ITEMS.length) document.getElementById('rows').innerHTML = '<div class="empty">一覧を取れませんでした。右上の「更新」を押してください</div>'; listDone_('更新できませんでした。もう一度お試しください', manual); return; } // GASの応答が別物に化けたときは前回の一覧を保つ
     ITEMS = r.items; OTHERS = r.others || []; STAFF = r.staff || STAFF;
+    document.getElementById('tabSns').style.display = r.scoped ? 'none' : ''; // 全件見られる人だけ（中継でも止めている）
     // 担当の件だけ見える人（高橋さん・2026-11-28）には、見えている範囲と返してよい内容を一番上に出す
     if (r.scoped && !document.getElementById('scopeNote')) { var sn = document.createElement('div'); sn.id = 'scopeNote'; sn.style.cssText = 'background:#fff7e6;border:1px solid #f6ad55;color:#7b341e;font-size:14px;line-height:1.6;padding:8px 12px;margin:8px;border-radius:8px'; sn.textContent = '担当の件（前日・当日・翌日）だけ表示しています。返すのは当日の連絡（到着時刻・待ち合わせ場所・到着しました）だけにしてください。金額・追加作業・日程の変更は吉永へ。'; var rw = document.getElementById('rows'); rw.parentNode.insertBefore(sn, rw); }
     try { localStorage.setItem('rakuruma_inbox_cache', JSON.stringify({ at: Date.now(), items: ITEMS, others: OTHERS })); } catch(e) {}
@@ -1140,6 +1157,7 @@ function eveFit_(root) {
 function renderList() {
   var ae = document.activeElement; if (ae && ae.getAttribute && (ae.getAttribute('data-evetext') !== null || ae.getAttribute('data-evehandmemo') !== null)) return; // 前日連絡の文面・「吉永さんに回す」のひとことを書いている間は描き直さない（入力が途切れるため）
   var q = normQ(document.getElementById('search').value);
+  if (TAB === 'sns' && !q) { document.getElementById('searchClear').style.display = 'none'; ownbarUpdate(); renderSns(); return; }
   if (TAB === 'curama' && !q) { document.getElementById('searchClear').style.display = 'none'; renderCurama(); return; }
   document.getElementById('searchClear').style.display = q ? 'inline' : 'none';
   var source = q ? ITEMS.concat(BIZ || []).concat(OTHERS) : (TAB === 'biz' ? bizOnly() : TAB === 'dead' ? deadOnly() : ITEMS);
@@ -2152,7 +2170,7 @@ window.addEventListener('popstate', function() {
 document.getElementById('tCust').onclick = function(e) { e.preventDefault(); if (CUR && CUR.customer && CUR.customer.row) openStaffPage('?action=customerDetail&row=' + CUR.customer.row); return false; };
 document.getElementById('reload').onclick = function(e) { e.preventDefault(); manualReload(); };
 Array.prototype.forEach.call(document.querySelectorAll('.tabs div'), function(el) {
-  el.onclick = function() { Array.prototype.forEach.call(document.querySelectorAll('.tabs div'), function(x){ x.classList.remove('on'); }); el.classList.add('on'); TAB = el.getAttribute('data-tab'); document.body.classList.toggle('tabcur', TAB === 'curama'); var sq = document.getElementById('search'); if (sq.value) { sq.value = ''; } /* 検索中にタブを押したら検索を解除して切り替える（2026-09-15 吉永さん指摘「工場を押しても開かない」） */ var srw = document.querySelector('.srch'); if (srw) srw.style.display = TAB === 'curama' ? 'none' : ''; /* 2026-12-12 くらマのタブは貼って下書きだけ（お客様の一覧・検索は出さない） */ renderList(); ownbarUpdate(); if ((TAB === 'biz' || TAB === 'dead') && BIZ === null) loadBiz(false); };
+  el.onclick = function() { Array.prototype.forEach.call(document.querySelectorAll('.tabs div'), function(x){ x.classList.remove('on'); }); el.classList.add('on'); TAB = el.getAttribute('data-tab'); document.body.classList.toggle('tabcur', TAB === 'curama' || TAB === 'sns'); var sq = document.getElementById('search'); if (sq.value) { sq.value = ''; } /* 検索中にタブを押したら検索を解除して切り替える（2026-09-15 吉永さん指摘「工場を押しても開かない」） */ var srw = document.querySelector('.srch'); if (srw) srw.style.display = TAB === 'curama' || TAB === 'sns' ? 'none' : ''; /* 2026-12-12 くらマのタブは貼って下書きだけ（お客様の一覧・検索は出さない） */ renderList(); ownbarUpdate(); if ((TAB === 'biz' || TAB === 'dead') && BIZ === null) loadBiz(false); if (TAB === 'sns') loadSns(false); };
 });
 document.getElementById('search').addEventListener('input', function() { if (this.value.trim() && BIZ === null) loadBiz(false); renderList(); });
 document.getElementById('searchClear').onclick = function() { var i = document.getElementById('search'); i.value = ''; renderList(); i.focus(); };
@@ -2273,6 +2291,82 @@ function pollThread() {
 }
 setInterval(function() { if (document.visibilityState === 'visible') pollThread(); }, 30000);
 
+// ===== SNSのタブ（2027-01-01 吉永さん）=====
+// インスタのコメント・DMとYouTubeのコメントを読み、ここから返す。送るのは人が押したときだけ。通知・バッジは付けない（吉永さんの決定）
+// 開いたときと「更新」を押したときだけ読む。お客様の一覧が30秒ごとに描き直されても、書きかけの返信は消さない
+var SNS = null, SNS_LOADING = false, SNS_F = 'need', SNS_DRAFT = {}, SNS_SENDING = '', SNS_ERR = '', SNS_HTML = '';
+var SNS_CH = { ig_comment: 'インスタ コメント', ig_dm: 'インスタ DM', yt: 'YouTube' };
+function snsTyping() { return !!SNS_SENDING || Object.keys(SNS_DRAFT).some(function(k) { return String(SNS_DRAFT[k] || '').trim(); }); }
+function snsWhen(iso) { var d = new Date(iso); if (isNaN(d)) return ''; var y = d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + '/' : ''; return y + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + d.getHours() + ':' + ('0' + d.getMinutes()).slice(-2); }
+function snsNeed(x) { return !x.replied && !x.done; }
+function snsCan(x) { return x.canReply && !(x.until && new Date(x.until).getTime() <= Date.now()); }
+function snsSize(x, t) { t = String(t || '').trim(); return x.ch === 'ig_dm' ? { n: new Blob([t]).size, max: 1000 } : { n: t.length, max: x.ch === 'ig_comment' ? 300 : 1000 }; }
+function snsOver(x, t) { var z = snsSize(x, t); return z.n > z.max ? (x.ch === 'ig_dm' ? '長すぎます（日本語で約330字まで）' : '長すぎます（' + z.n + '／' + z.max + '字）') : ''; }
+function loadSns(force) {
+  if (SNS_LOADING) return; SNS_LOADING = true; SNS_ERR = ''; renderSns();
+  var q = { op: 'snsList' }; if (force) q.nocache = 1;
+  return api(q).then(function(r) {
+    SNS_LOADING = false;
+    if (!r || !r.ok || !Array.isArray(r.items)) SNS_ERR = (r && r.error) || '読めませんでした'; else SNS = r;
+    renderSns();
+  }).catch(function() { SNS_LOADING = false; SNS_ERR = '通信できませんでした。「更新」を押してください'; renderSns(); });
+}
+function snsCard(x) {
+  var can = snsCan(x), k = esc(x.key), d = SNS_DRAFT[x.key] || '', over = snsOver(x, d), busy = SNS_SENDING === x.key;
+  var th = x.thread.map(function(m) { return '<div class="sns-t' + (m.me ? ' me' : '') + '">' + (x.thread.length > 1 ? '<b>' + (m.me ? '↩ ラクルマ' : esc(m.name || '（名前なし）')) + '・' + esc(snsWhen(m.at)) + '</b>' : '') + (m.text ? linkify(m.text) : '<span class="sns-n">（文字なし。写真・スタンプなど。アプリで見てください）</span>') + '</div>'; }).join('');
+  var open = '<a class="abtn" href="' + esc(x.link) + '" target="_blank" rel="noopener">' + (x.ch === 'yt' ? 'YouTubeで開く' : 'インスタで開く') + '</a>';
+  var done = x.replied ? '' : '<span class="abtn" data-sdone="' + k + '">' + (x.done ? '返信待ちに戻す' : '対応不要にする') + '</span>';
+  return '<div class="sns-c"><div class="sns-h"><span class="sns-ch ' + x.ch + '">' + SNS_CH[x.ch] + '</span><span>' + esc(x.name || '（名前なし）') + '</span><time>' + esc(snsWhen(x.at)) + '</time></div>'
+    + (x.post ? '<div class="sns-p">投稿：' + esc(x.post) + '</div>' : '') + th
+    + (can ? '<textarea data-sd="' + k + '" rows="2" placeholder="' + (x.ch === 'ig_dm' ? 'DMで返信（相手だけに見えます）' : '返信（誰でも見られます）') + '"' + (busy ? ' disabled' : '') + '>' + esc(d) + '</textarea>' : '')
+    + '<div class="sns-b">' + (can ? '<span class="abtn send' + (busy || !d.trim() || over ? ' off' : '') + '" data-ss="' + k + '">' + (busy ? '送信中…' : '返信を送る') + '</span>' : '') + open + done + '</div>'
+    + '<div class="sns-n' + (over ? ' bad' : '') + '" data-sn="' + k + '" style="margin-top:6px">' + (over || (x.ch !== 'ig_dm' ? '' : can ? snsWhen(x.until) + 'まで、ここから返せます' : '相手の最後のメッセージから24時間を過ぎたため、ここからは返せません。インスタで返してください')) + '</div></div>';
+}
+function renderSns(force) {
+  if (TAB !== 'sns') return;
+  var rows = document.getElementById('rows'); document.getElementById('cnt').textContent = '';
+  var all = (SNS && SNS.items) || [], need = all.filter(snsNeed), list = SNS_F === 'need' ? need : all, er = (SNS && SNS.errors) || {};
+  var warn = Object.keys(er).map(function(c) { return SNS_CH[c] + '：' + er[c]; }); if (SNS_ERR) warn.unshift(SNS_ERR);
+  var html = '<div class="sns-bar"><span data-sf="need" class="' + (SNS_F === 'need' ? 'on' : '') + '">返信待ち' + (SNS ? ' ' + need.length : '') + '</span><span data-sf="all" class="' + (SNS_F === 'all' ? 'on' : '') + '">全部' + (SNS ? ' ' + all.length : '') + '</span><small>' + (SNS_LOADING ? '読み込み中…' : SNS ? snsWhen(SNS.at) + ' 時点' : '') + '</small></div>'
+    + (warn.length ? '<div class="sns-warn">⚠ ' + warn.map(esc).join('<br>⚠ ') + '</div>' : '')
+    + (list.length ? list.map(snsCard).join('') : '<div class="empty">' + (SNS ? (SNS_F === 'need' ? '返信待ちはありません' : 'まだありません') : SNS_ERR ? '' : '読み込み中…') + '</div>')
+    + (SNS ? '<div class="sns-n" style="line-height:1.7">インスタは直近30件の投稿のコメントを出しています。古い「リクエスト」のDMは、ここに出ないことがあります。</div>' : '');
+  var box = document.getElementById('snsBox');
+  if (box && box.parentNode === rows && SNS_HTML === html) return;
+  var f = document.activeElement, fk = f && f.getAttribute && f.getAttribute('data-sd'), ss = fk ? [f.selectionStart, f.selectionEnd] : null;
+  if (box && fk && (!force || f._ime)) return; // 返信を書いている間は、裏の更新では描き直さない（スマホのキーボードが閉じるため）。書き終えたら次の更新で反映
+  rows.innerHTML = '<div id="snsBox">' + html + '</div>'; SNS_HTML = html; box = document.getElementById('snsBox');
+  var by = function(k) { return all.filter(function(x) { return x.key === k; })[0]; };
+  Array.prototype.forEach.call(box.querySelectorAll('[data-sf]'), function(el) { el.onclick = function() { SNS_F = el.getAttribute('data-sf'); renderSns(true); }; });
+  Array.prototype.forEach.call(box.querySelectorAll('textarea[data-sd]'), function(el) {
+    var k = el.getAttribute('data-sd'), x = by(k);
+    el.addEventListener('compositionstart', function() { el._ime = true; }); el.addEventListener('compositionend', function() { el._ime = false; });
+    el.oninput = function() {
+      SNS_DRAFT[k] = el.value; SNS_HTML = ''; var card = el.parentNode, over = snsOver(x, el.value), n = card.querySelector('[data-sn]');
+      card.querySelector('[data-ss]').classList.toggle('off', !el.value.trim() || !!over);
+      if (over) { n.textContent = over; n.className = 'sns-n bad'; } else { n.className = 'sns-n'; n.textContent = x.ch === 'ig_dm' ? snsWhen(x.until) + 'まで、ここから返せます' : ''; }
+      el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight + 2, 320) + 'px';
+    };
+    if (el.value) el.style.height = Math.min(el.scrollHeight + 2, 320) + 'px';
+    if (fk === k) { el.focus(); try { el.setSelectionRange(ss[0], ss[1]); } catch (e) {} }
+  });
+  Array.prototype.forEach.call(box.querySelectorAll('[data-ss]'), function(el) { el.onclick = function() { snsSend(by(el.getAttribute('data-ss'))); }; });
+  Array.prototype.forEach.call(box.querySelectorAll('[data-sdone]'), function(el) { el.onclick = function() {
+    var x = by(el.getAttribute('data-sdone')), undo = x.done; x.done = !undo; renderSns(true);
+    api({ op: 'snsDone', key: x.key, at: x.at, undo: undo ? 1 : 0 }).then(function(r) { if (!r || !r.ok) throw 0; }).catch(function() { x.done = undo; renderSns(true); toast('記録できませんでした'); });
+  }; });
+}
+function snsSend(x) {
+  if (!x || SNS_SENDING) return;
+  var t = String(SNS_DRAFT[x.key] || '').trim(); if (!t || snsOver(x, t)) return;
+  if (!confirm(SNS_CH[x.ch] + 'で ' + (x.name || '相手') + 'さんに送ります' + (x.ch === 'ig_dm' ? '' : '（誰でも見られます）') + '。\n\n' + t)) return;
+  SNS_SENDING = x.key; renderSns(true);
+  api({ op: 'snsReply', ch: x.ch, id: x.id, text: t, rid: 'r' + Date.now() + '-' + Math.random().toString(36).slice(2, 10) }).then(function(r) {
+    SNS_SENDING = '';
+    if (!r || !r.ok) { renderSns(true); alert((r && r.error) || '送れたか分かりません。アプリで確かめてください'); return; }
+    delete SNS_DRAFT[x.key]; var now = new Date().toISOString(); x.thread.push({ me: true, name: '', text: t, at: now }); x.replied = true; x.at = now; renderSns(true); toast('返信しました');
+  }).catch(function() { SNS_SENDING = ''; renderSns(true); alert('送れたか分かりません。もう一度送る前に、アプリで確かめてください'); });
+}
 // ---- くらマのタブ（2026-09-30）：VPSがくらマの一覧を1分おきに読んで持っている。未読のスレッドは開かない（本文は最新の1通だけ）。
 // 送信はしない：AI下書き→「コピーしてくらマを開く」でくらマのアプリに貼って送る。見えるのは許可された人だけ（試験中は吉永さん）
 var CITEMS = null, CSTATUS = null, CURC = null, CURAMA_ON = false, CURAMA_LOADING = false;
@@ -3263,6 +3357,7 @@ setTimeout(loadMe, 2500);
     var a = document.activeElement; if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) && !/^(checkbox|radio|file|button)$/.test(a.type || '')) return true;
     // 欄から離れていても、書きかけ（くらマの下書き・前日連絡で直した文・回すひとこと）があれば読み直さない
     if (CPASTE_EL && ['cpText', 'cpName', 'cpSvc', 'cpIntent', 'cpOut', 'cpQ'].some(function(id) { var e = CPASTE_EL.querySelector('#' + id); return e && e.value.trim(); })) return true;
+    if (snsTyping()) return true;
     if (EVE && EVE.items && EVE.items.filter(eveOpen).some(function(x) { return x.edited || x._handMemo; })) return true;
     return false;
   }
